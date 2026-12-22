@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from .errors import ToolkitError
+from .handling_models import HandlingBaseline, HandlingLease, HandlingPreview
 from .models import (
     Account, Context, Focus, HostKind, Identity, Manifest, Mode, Outfit, OutfitLease,
     OutfitPreview, RestRequest, RestoreResult, TimeJump, TransactionReceipt, TransactionRequest, Wardrobe,
@@ -49,5 +50,17 @@ class UnsupportedRuntime:
         self._refuse()
 
     def advance_time(self, request: RestRequest) -> TimeJump:
+        self._refuse()
+        raise AssertionError("unreachable")
+
+    def read_handling(self, expected: Context) -> HandlingBaseline:
+        self._refuse()
+        raise AssertionError("unreachable")
+
+    def apply_handling(self, preview: HandlingPreview) -> HandlingLease:
+        self._refuse()
+        raise AssertionError("unreachable")
+
+    def restore_handling(self, lease: HandlingLease) -> RestoreResult:
         self._refuse()
         raise AssertionError("unreachable")

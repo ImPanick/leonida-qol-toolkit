@@ -1,7 +1,7 @@
-# Typed runtime contract, protocol 1
+# Typed runtime contract, protocol 2
 
 [`Runtime`](../leonida_qol/runtime.py) is a Python `Protocol`; data lives in
-[`models.py`](../leonida_qol/models.py). The package includes `py.typed`. Runtime
+[`models.py`](../leonida_qol/models.py). The package includes `py.typed`. Protocol 1 adapters are refused by protocol 2. Runtime
 structural checks establish method presence only, not correctness. The reference
 host is [`SimulationRuntime`](../leonida_qol/simulation.py). There is no native
 implementation.
@@ -13,10 +13,10 @@ set of `Capability` values. Unknown protocols and absent capabilities refuse.
 A future native manifest must name an exact target build and an HTTPS supported
 API reference. These are trusted claims requiring external validation.
 
-Every context carries session/profile/character/generation identity, context
+Every context carries an explicit `WorldStamp` (world/build/save schema, supported flag), session/profile/character/generation identity, context
 revision, scene epoch, time epoch, game minutes, mode, input focus and safety
 conditions. Native entity handles or plates alone are insufficient identity.
-Unknown conditions must fail closed. Mission, cutscene, threat, pursuit, death,
+Unknown conditions/worlds must fail closed. The exact world stamp must be advertised in `Manifest.worlds`; a native build must match the attested target build. These are trusted claims, not proof. Mission, cutscene, threat, pursuit, death,
 pause, online/unknown mode, and wrong feature focus block new actions.
 
 The host must increment revisions on any relevant external change and validate
@@ -39,7 +39,9 @@ Python lock protects only this toolkit, not another mod or a game process.
 Every command ID is globally unique for a toolkit instance and must be
 idempotent at the host boundary. Reusing an ID with different contents is an
 error. Production native hosts need a durable ledger and reconciliation across
-restart; caches in this package are not a substitute. The toolkit limits itself
+restart; caches in this package are not a substitute. The optional toolkit-only `IntentJournal` durably records exact intents and state before submission, and receipts afterward; unresolved rows block future monetary requests across restart. The offline intent CLI cannot execute. Native host durable idempotency/reconciliation is still required.
+
+The toolkit limits itself
 to 256 prepared operations per instance, 16 observers including its decay
 observer, 256 decay channels and 512 cached decay decisions. The synthetic host
 has a 2,048-entry ledger limit per command/event type and no native persistence.
@@ -60,14 +62,14 @@ simulation's bounded time-jump handling, scheduling and interruption semantics.
 
 Supply `DecayEvent` only for a confirmed contribution: unique event ID, identity,
 time epoch, monotonic sequence per mechanic/channel, bounded elapsed **game**
-seconds, baseline integer units, mechanic and source. No wall-clock calculations
+seconds, world stamp, baseline integer units, mechanic and source. No wall-clock calculations
 or absolute stat totals are accepted. Invoke `DecayPolicy.evaluate` once during
 the supported event hook, validate its correlation and consume the event once.
 Default to baseline if the callback fails. Apply unrelated contributions
 independently; the core does not aggregate or overwrite other contributors.
 
-Story and unknown-source contributions pass through unchanged. Passive loss may
-use independent 2500–20000 basis-point multipliers. Fractional units carry per
+Story and unknown-source contributions pass through unchanged. Passive contributions may
+use independent 2500–20000 basis-point contribution and time multipliers, with the combined exact ratio constrained to 0.25–2.0. Hunger/fatigue are separate attributed streams behind the `NEEDS` capability; no needs timer/stat is invented. Fractional units carry per
 channel, preventing a sequence of small losses from rounding to zero forever.
 Duplicates return the cached decision while available; older/out-of-order events
 fall back to baseline. Host event deduplication remains mandatory. Epoch changes
@@ -86,3 +88,33 @@ a legitimate supported offline build, with public supported-interface references
 and exact-build conformance tests. Do not add native save editing, leaked data,
 unknown runners, protection bypasses or multiplayer support. Without that proof,
 retain `UnsupportedRuntime` and the standalone synthetic demonstration.
+
+## Handling, snapshots and events
+
+`read_handling(expected)` returns a `HandlingBaseline` with exact character/world/
+vehicle ID/generation/class, typed values and valid ranges, a revision, verified
+baseline evidence and explicit available ownership. Missing/unknown/reserved
+baselines refuse. Abstract units are supplied by the adapter; none are game
+constants. `apply_handling(preview)` atomically revalidates identity/context,
+baseline revision/ranges/availability, then acquires an owned `HandlingLease`.
+`restore_handling(lease)` compares current applied values and ownership revision,
+restores only that vehicle in a safe parked context, defers temporary absence/
+unsafe contexts and preserves external changes. No global class overrides or
+native files are permitted. Native cleanup after missing replies is host work.
+
+`OutfitSnapshot` schema 1 binds full outfit identifiers to character generation,
+world/build/save schema and a captured revision. A snapshot is a definition, not
+an authorization: preview/apply still require current supported context/unlocks.
+
+`ContributionDelta` schema 1 retains baseline/source and an owned difference;
+nonpassive sources cannot be adjusted. `DomainEvent` schema 1 contains bounded
+identity/topic/operation/outcome metadata and sequence, no arbitrary payload.
+Event histories default to 128 (maximum 512); at most 16 subscribers with up to
+16 topics each. Observer failures are isolated; diagnostic failure cannot turn a
+committed command into a known refusal. Callbacks must return promptly.
+
+Rest plans are read only; confirmation is one shot and successful repeats return
+the cached receipt. Cooldown uses natural game minutes after the prior rest ends
+for the same identity/world; backwards game time does not clear it. Cooldown is
+portable session state, not proven native persistence. Configuration changes
+require closing/restoring active contributions and constructing a new instance.

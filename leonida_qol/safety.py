@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from .errors import ToolkitError
-from .models import Capability, Context, Focus, HostKind, Identity, Manifest, Mode, PROTOCOL_VERSION, integer
+from .models import Capability, Context, Focus, HostKind, Identity, Manifest, Mode, PROTOCOL_VERSION, WorldStamp, integer
 
 
 def require_capability(manifest: Manifest, capability: Capability) -> None:
@@ -24,6 +24,8 @@ def require_safe(context: Context, focus: Focus | None = None) -> None:
         raise ToolkitError("context", "A typed identity and context snapshot are required.")
     if context.mode is not Mode.OFFLINE_SINGLEPLAYER:
         raise ToolkitError("mode", "An explicitly offline single-player context is required.")
+    if not isinstance(context.world, WorldStamp) or not context.world.supported:
+        raise ToolkitError("unknown_world", "World/build/save schema is unknown or unsupported.")
     for field in ("mission", "cutscene", "threatened", "pursuit", "paused", "alive"):
         if type(getattr(context, field)) is not bool:
             raise ToolkitError("context", "Runtime supplied an unknown safety condition.")
@@ -38,13 +40,22 @@ def require_safe(context: Context, focus: Focus | None = None) -> None:
         raise ToolkitError("focus", "The feature does not own the active input context.")
 
 
-def require_expected(actual: Context, expected: Context, focus: Focus) -> None:
+def require_world(manifest: Manifest, context: Context) -> None:
+    if not isinstance(manifest.worlds, frozenset) or context.world not in manifest.worlds:
+        raise ToolkitError("world_mismatch", "This exact world/build/save schema is not advertised by the runtime.")
+    if manifest.kind is HostKind.NATIVE and manifest.target_build != context.world.build_id:
+        raise ToolkitError("world_mismatch", "Native context build differs from the attested target build.")
+
+
+def require_expected(actual: Context, expected: Context, focus: Focus, manifest: Manifest | None = None) -> None:
     require_safe(actual, focus)
+    if manifest is not None:
+        require_world(manifest, actual)
     if actual != expected:
         raise ToolkitError("stale_context", "Context changed; obtain a fresh preview or request.")
 
 
-def require_parked(context: Context) -> None:
+def require_parked(context: Context, stationary_ms: int = 5_000) -> None:
     require_safe(context, Focus.GAME)
     vehicle = context.vehicle
     if vehicle is None:
@@ -54,7 +65,8 @@ def require_parked(context: Context) -> None:
             raise ToolkitError("vehicle", "Unknown vehicle safety condition.")
     integer(vehicle.speed_mm_per_second, "speed", 0, 1_000_000)
     integer(vehicle.stationary_ms, "stationary milliseconds", 0)
-    if not vehicle.parked or vehicle.speed_mm_per_second != 0 or vehicle.stationary_ms < 5_000:
-        raise ToolkitError("moving_vehicle", "Vehicle must be parked and stationary for at least five seconds.")
+    integer(stationary_ms, "required stationarity", 5_000, 60_000)
+    if not vehicle.parked or vehicle.speed_mm_per_second != 0 or vehicle.stationary_ms < stationary_ms:
+        raise ToolkitError("moving_vehicle", f"Vehicle must be parked and stationary for at least {stationary_ms} milliseconds.")
     if not vehicle.safe_seat or vehicle.protected:
         raise ToolkitError("unsafe_vehicle", "This seat or protected vehicle cannot be used for rest.")

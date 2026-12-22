@@ -6,10 +6,12 @@ import json
 import os
 from pathlib import Path
 import sqlite3
+from time import monotonic
 
 from .errors import ToolkitError
 from .jsonio import decode
 from .models import Outfit, Piece, Preset
+from .paths import database_path
 
 MAX_PRESETS = 1_000
 
@@ -43,12 +45,12 @@ class PresetStore:
         self.path = self.directory / "toolkit.sqlite3"
         self._connection: sqlite3.Connection | None = None
         try:
-            if self.directory.is_symlink() or self.path.is_symlink():
-                raise ToolkitError("storage_symlink", "Sidecar directory/database cannot be a symbolic link.")
-            self.directory.mkdir(parents=True, exist_ok=True, mode=0o700)
-            existed = self.path.exists()
+            self.path, created = database_path(self.directory, "toolkit.sqlite3")
+            existed = not created
             connection = sqlite3.connect(self.path, timeout=timeout)
             self._connection = connection
+            connection.execute("PRAGMA trusted_schema=OFF")
+            connection.execute("PRAGMA synchronous=FULL")
             version = connection.execute("PRAGMA user_version").fetchone()[0]
             if not existed:
                 with connection:
@@ -62,6 +64,10 @@ class PresetStore:
             tables = {row[0] for row in connection.execute("SELECT name FROM sqlite_master WHERE type='table'")}
             if columns != ("name", "payload") or tables != {"presets"}:
                 raise ToolkitError("storage_schema", "Sidecar schema does not match this toolkit.")
+            if connection.execute("SELECT 1 FROM sqlite_master WHERE type IN ('trigger','view') LIMIT 1").fetchone():
+                raise ToolkitError("storage_schema", "Unexpected triggers/views in toolkit sidecar.")
+            if connection.execute("PRAGMA quick_check").fetchone() != ("ok",):
+                raise ToolkitError("storage_corrupt", "Sidecar integrity check failed; file preserved.")
         except (OSError, sqlite3.Error, ToolkitError) as exc:
             self.close()
             if isinstance(exc, ToolkitError):
@@ -101,10 +107,10 @@ class PresetStore:
 
     def list(self) -> tuple[Preset, ...]:
         try:
-            rows = self.connection.execute("SELECT name,payload FROM presets ORDER BY name").fetchall()
+            rows = self.connection.execute("SELECT name,payload FROM presets ORDER BY name LIMIT ?", (MAX_PRESETS + 1,)).fetchall()
             if len(rows) > MAX_PRESETS:
                 raise ToolkitError("preset_limit", "Sidecar exceeds its supported size.")
-            presets = tuple(parse_preset(decode(row[1])) for row in rows)
+            presets = tuple(parse_preset(decode(row[1], maximum_bytes=8_192)) for row in rows)
             if any(preset.name != row[0] for preset, row in zip(presets, rows)):
                 raise ToolkitError("storage_corrupt", "Stored name and preset content do not match.")
             return presets
@@ -112,10 +118,53 @@ class PresetStore:
             raise ToolkitError("storage_read", f"Cannot read sidecar: {exc}") from exc
 
     def get(self, name: str) -> Preset:
-        for preset in self.list():
-            if preset.name == name:
-                return preset
-        raise ToolkitError("preset_missing", "No preset has this name.")
+        try:
+            row = self.connection.execute("SELECT name,payload FROM presets WHERE name=?", (name,)).fetchone()
+            if row is None:
+                raise ToolkitError("preset_missing", "No preset has this name.")
+            preset = parse_preset(decode(row[1], maximum_bytes=8_192))
+            if preset.name != row[0]:
+                raise ToolkitError("storage_corrupt", "Stored name does not match payload.")
+            return preset
+        except sqlite3.Error as exc:
+            raise ToolkitError("storage_read", f"Cannot read preset: {exc}") from exc
+
+    def put_if_unchanged(self, preset: Preset, expected: Preset) -> None:
+        if not isinstance(preset, Preset) or not isinstance(expected, Preset) or preset.name != expected.name:
+            raise ToolkitError("preset_conflict", "Optimistic updates need matching typed preset names.")
+        try:
+            with self.connection:
+                self.connection.execute("BEGIN IMMEDIATE")
+                if self.get(expected.name) != expected:
+                    raise ToolkitError("preset_conflict", "Preset changed since it was read.")
+                self.connection.execute("UPDATE presets SET payload=? WHERE name=?", (json.dumps(preset_dict(preset), ensure_ascii=False), preset.name))
+        except sqlite3.Error as exc:
+            raise ToolkitError("storage_write", f"Optimistic preset update failed: {exc}") from exc
+
+    def backup(self, directory: Path) -> Path:
+        if self.connection.in_transaction:
+            raise ToolkitError("backup_busy", "Finish the active toolkit transaction before creating a backup.")
+        target, created = database_path(directory, "toolkit.sqlite3")
+        if not created:
+            raise ToolkitError("backup_exists", "Backup destination must be a fresh toolkit directory; existing data preserved.")
+        try:
+            destination = sqlite3.connect(target, timeout=1.0)
+            deadline = monotonic() + 2.0
+            def progress(status: int, remaining: int, total: int) -> None:
+                if monotonic() > deadline:
+                    raise ToolkitError("backup_busy", "Backup exceeded its two-second bounded operation window.")
+            try:
+                self.connection.backup(destination, pages=64, progress=progress, sleep=0.01)
+                if destination.execute("PRAGMA quick_check").fetchone() != ("ok",):
+                    raise ToolkitError("backup_integrity", "New backup failed its integrity check.")
+            finally:
+                destination.close()
+            return target
+        except (sqlite3.Error, ToolkitError) as exc:
+            target.unlink(missing_ok=True)
+            if isinstance(exc, ToolkitError):
+                raise
+            raise ToolkitError("backup_failed", f"Database backup failed: {exc}") from exc
 
     def delete(self, name: str) -> None:
         try:

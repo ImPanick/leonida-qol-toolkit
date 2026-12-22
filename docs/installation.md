@@ -41,11 +41,11 @@ The package has no runtime dependencies. No external install script is required.
 
 ## Data location and update
 
-Only `presets` commands create persistent user data. Their default directory is
+`presets`/`data` use the preset sidecar, `intents` uses its separate intent journal, and explicit configuration output creates a fresh settings file. Their default directory is
 `$XDG_DATA_HOME/leonida-qol-toolkit`, or
 `~/.local/share/leonida-qol-toolkit` when that variable is absent. On any platform,
 prefer an explicit `--data-dir /path/to/toolkit-data` if desired. Choose a toolkit
-folder separate from native saves. The sole owned database is `toolkit.sqlite3`;
+folder separate from native saves. The owned databases are `toolkit.sqlite3` and optional `intents.sqlite3`;
 SQLite may temporarily create its adjacent transaction journal.
 
 Export a backup before replacing the source or installed version:
@@ -56,8 +56,7 @@ python3 -m leonida_qol --data-dir /path/to/toolkit-data presets export > presets
 
 Install a new source version using the same virtual environment, or replace the
 old extracted source folder. Configuration files are explicit user files and
-are never overwritten by an installer. Schema version 1 is supported; unknown
-database/configuration versions refuse to load. There is no automatic migration
+are never overwritten by an installer. Preset database/export and intent journal schema 1 are supported; flat configuration schemas 1/2 and editable workspace version 1 are supported. Unknown newer versions refuse to load. There is no automatic migration
 or destructive repair. Restore an export into a fresh toolkit directory when
 recovery is needed.
 
@@ -72,3 +71,5 @@ approaches preserve separate preset data, exports and user configuration.
 Deleting user data is a separate, explicit manual action after taking a backup.
 There are no game files, shared service entries or native save modifications to
 undo. Native install/update/uninstall has not been implemented or tested.
+
+For 0.1→0.2, preset database schema remains 1 and requires no rewrite. Legacy settings read with safe new defaults. User settings files and explicit overrides are preserved; the installer never edits them. Protocol-1 host adapters are unsupported by protocol 2. No native adapter was shipped in either version.

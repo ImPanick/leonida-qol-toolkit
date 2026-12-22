@@ -5,6 +5,7 @@ from collections import OrderedDict
 
 from .config import ToolkitConfig
 from .errors import ToolkitError
+from .events import ContributionDelta
 from .gate import Gate
 from .models import Capability, DecayDecision, DecayEvent, DecaySource, Focus, Identity, Mechanic, TimeJump
 
@@ -30,12 +31,16 @@ class DecayPolicy:
             # Scripted and unattributed contributions always retain their baseline.
             if event.source is not DecaySource.PASSIVE:
                 return DecayDecision(event.event_id, event.baseline_units, 10_000, "source_passthrough")
-            enabled = self._config.features.relationships if event.mechanic is Mechanic.RELATIONSHIP else self._config.features.workout
+            fields = {Mechanic.RELATIONSHIP: ("relationships", "relationship"), Mechanic.WORKOUT: ("workout", "workout"),
+                      Mechanic.HUNGER: ("hunger", "hunger"), Mechanic.FATIGUE: ("fatigue", "fatigue")}
+            flag, setting = fields[event.mechanic]
+            enabled = getattr(self._config.features, flag)
+            capability = Capability.NEEDS if event.mechanic in {Mechanic.HUNGER, Mechanic.FATIGUE} else Capability.DECAY
             try:
-                context = self._gate.context(enabled, Capability.DECAY, Focus.GAME)
+                context = self._gate.context(enabled, capability, Focus.GAME)
             except ToolkitError as exc:
                 return DecayDecision(event.event_id, event.baseline_units, 10_000, exc.code)
-            if (event.identity, event.time_epoch) != (context.identity, context.time_epoch):
+            if (event.identity, event.time_epoch, event.world) != (context.identity, context.time_epoch, context.world):
                 return DecayDecision(event.event_id, event.baseline_units, 10_000, "stale_event")
             if event.elapsed_game_seconds == 0:
                 return DecayDecision(event.event_id, event.baseline_units, 10_000, "no_elapsed_game_time")
@@ -55,11 +60,16 @@ class DecayPolicy:
             sequence, carry = self._channels.get(key, (0, 0))
             if event.sequence <= sequence:
                 return DecayDecision(event.event_id, event.baseline_units, 10_000, "out_of_order")
-            multiplier = self._config.relationship_bps if event.mechanic is Mechanic.RELATIONSHIP else self._config.workout_bps
-            units, carry = divmod(event.baseline_units * multiplier + carry, 10_000)
+            multiplier = getattr(self._config, f"{setting}_bps")
+            time_scale = getattr(self._config, f"{setting}_time_bps")
+            units, carry = divmod(event.baseline_units * multiplier * time_scale + carry, 100_000_000)
             self._channels[key] = (event.sequence, carry)
-            result = DecayDecision(event.event_id, units, multiplier, "scaled_passive_contribution")
+            result = DecayDecision(event.event_id, units, multiplier, "scaled_passive_contribution", time_scale)
             self._events[event.event_id] = (event, result)
             if len(self._events) > self.MAX_EVENTS:
                 self._events.popitem(last=False)
             return result
+
+    def delta(self, event: DecayEvent) -> ContributionDelta:
+        decision = self.evaluate(event)
+        return ContributionDelta(event.event_id, event.identity, event.world, event.baseline_units, decision.units, event.source)

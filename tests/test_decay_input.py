@@ -15,7 +15,7 @@ class DecayTests(Case):
     def event(self, *, sequence=1, baseline=8, mechanic=Mechanic.RELATIONSHIP, source=DecaySource.PASSIVE, event_id=None, channel="synthetic-channel", elapsed=60):
         context = self.host.snapshot()
         return DecayEvent(event_id or f"event-{mechanic.value}-{sequence}", context.identity, context.time_epoch, sequence,
-                          elapsed, mechanic, channel, baseline, source)
+                          elapsed, mechanic, channel, baseline, source, world=context.world)
 
     def test_independent_relationship_and_workout_scaling(self):
         self.assertEqual(self.toolkit.decay.evaluate(self.event()).units, 4)

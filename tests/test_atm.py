@@ -112,6 +112,17 @@ class ATMTests(Case):
         self.assert_code("atm_uncertain", core.atm.quote, "1.00", Direction.DEPOSIT)
         self.assertEqual(host.transact_calls, 1)
 
+    def test_boolean_or_untyped_receipt_is_unknown(self):
+        class BadReceiptHost(SimulationRuntime):
+            def transact(self, request):
+                return replace(super().transact(request), units=True)
+        host, core = enabled(BadReceiptHost())
+        host.set_context(focus=Focus.ATM)
+        quote = core.atm.quote("0.01", Direction.DEPOSIT)
+        with self.assertRaises(OutcomeUnknown):
+            core.atm.submit(quote.operation_id)
+        self.assertTrue(core.atm.needs_reconciliation)
+
     def test_reference_host_idempotency_and_collision(self):
         quote = self.toolkit.atm.quote("1.00", Direction.DEPOSIT)
         receipt = self.host.transact(quote)
@@ -144,7 +155,7 @@ class RuntimeTests(Case):
         host, core = enabled(SimulationRuntime(capabilities=frozenset()))
         host.set_context(focus=Focus.ATM)
         self.assert_code("capability", core.atm.quote, "1.00", Direction.DEPOSIT)
-        host._manifest = replace(host.manifest, protocol_version=2)
+        host._manifest = replace(host.manifest, protocol_version=99)
         self.assert_code("protocol", core.atm.quote, "1.00", Direction.DEPOSIT)
 
     def test_unattested_native_manifest_is_refused(self):

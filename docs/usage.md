@@ -1,92 +1,91 @@
-# User guide
-
-## Inspect and demonstrate
+# User workflows
 
 ```sh
 python3 -m leonida_qol status
+python3 -m leonida_qol features
 python3 -m leonida_qol demo
-python3 -m leonida_qol amount 12.34
 python3 -m leonida_qol amount 12,34 --format comma
 ```
 
-The first command reports an absent native host. The second runs an entirely
-synthetic scenario through the same core API used by tests. `amount` only parses
-text into integer minor units; it cannot submit a transaction. Dot/comma decimal
-format is explicit. Grouping, signs, exponent notation, whitespace, Unicode
-digits and excess decimal precision are refused. There is no guessing from the
-operating system locale.
+`status` reports no native adapter. `features` distinguishes portable logic from
+blocked gameplay candidates. `amount` parses only; there is no native transaction
+CLI. Input uses exact integer minor units and an explicit decimal mark, without
+grouping, signs, exponents, whitespace, Unicode digits or excess precision.
 
-Exit status is 0 for success, 2 for a known refusal/invalid input, and 3 for an
-unknown host-command outcome. Errors from the core are JSON on stderr. Argparse
-usage errors use its standard text format and exit 2.
+## Exact offline ATM proposals
 
-Programmatic `toolkit.status()` includes per-controller `reconciliation_required`
-flags and `pending_outfit_leases`. An empty cleanup result does not resolve an
-unknown apply outcome; check those flags and the original exception. No native
-reconciliation procedure is provided in this release.
+```sh
+python3 -m leonida_qol --data-dir /path/to/toolkit-data intents prepare --id shopping-plan --amount 12.34 --direction withdraw
+python3 -m leonida_qol --data-dir /path/to/toolkit-data intents confirm shopping-plan
+python3 -m leonida_qol --data-dir /path/to/toolkit-data intents show shopping-plan
+python3 -m leonida_qol --data-dir /path/to/toolkit-data intents cancel shopping-plan
+```
 
-## Local outfit presets and backups
+These commands record a proposal in `intents.sqlite3`; even confirmation sends no
+host action. There is deliberately no execute command. Offline proposals carry an
+unknown world and cannot be passed off as a verified native request.
 
-Presets hold original character/slot/item identifiers only. No assets are stored.
-The supplied example uses invented identifiers with no meaning in a game:
+Programmatic `Toolkit(..., intent_journal=journal)` prepares an immutable exact
+intent from its supported host quote. Explicit submit durably records confirmed
+then submitted before calling the host. Success stores a correlated receipt;
+repeated/restarted receipt retrieval sends no host command. A possibly committed
+command or lost receipt remains submitted/uncertain and blocks new monetary
+requests across restart. It is never automatically retried or resolved by editing
+a balance. Actual native host idempotency/reconciliation remains unimplemented.
+
+## Outfit definitions, snapshots and local backup
 
 ```sh
 python3 -m leonida_qol --data-dir /path/to/toolkit-data presets put --file docs/preset-example.json
 python3 -m leonida_qol --data-dir /path/to/toolkit-data presets list
-python3 -m leonida_qol --data-dir /path/to/toolkit-data presets show "Synthetic evening"
 python3 -m leonida_qol --data-dir /path/to/toolkit-data presets export > presets-backup.json
 python3 -m leonida_qol --data-dir /path/to/new-toolkit-data presets import --file presets-backup.json
+python3 -m leonida_qol --data-dir /path/to/toolkit-data data check
+python3 -m leonida_qol --data-dir /path/to/toolkit-data data backup --destination /path/to/fresh-backup
 ```
 
-`put` and `import` reject existing names unless `--replace` is explicit. Imports
-validate every record before one transaction and roll back the entire import on
-a conflict or write failure. Imports are bounded to 2 MiB/1,000 presets. Names
-may contain printable Unicode; they are 1–64 characters with no slashes or
-leading/trailing spaces. A preset contains 1–16 distinct explicit slots.
-Local definitions are marked `runtime_verified: false`; a native host would
-still have to validate the model, complete slot set and every unlocked item.
+Presets contain original identifiers only, no assets. Manual definitions are
+`runtime_verified: false`. Existing names require explicit `--replace`. Imports
+validate all records before one transaction and roll back on any failure. Names
+support printable Unicode, 1–64 characters without slashes or edge whitespace;
+outfits contain 1–16 unique complete slots. Imports are limited to 2 MiB and
+1,000 presets. Unknown/corrupt data is preserved, never silently reset.
 
-`presets delete "Synthetic evening"` removes that local preset only. A corrupt or
-newer sidecar is never silently reset. Preserve it, create a fresh data directory
-and import the last good JSON export. The toolkit does not inspect or modify
-native saves.
+`OutfitController.snapshot(name)` captures a supported world/build/save identity,
+character generation, full outfit and revision. `snapshot-validate --file path`
+validates a serialized local snapshot only. `preview_snapshot` refuses another
+identity/world; the host revalidates all unlocked items. `changes(preview)` lists
+explicit slot differences. Apply returns an owned temporary lease; restore
+compares the applied appearance and ownership revision, while explicit keep
+relinquishes undo. Another mod's changes are never overwritten.
 
-## Programmatic controllers
+## Rest, contribution policies and cleanup
 
-```python
-from leonida_qol import FeatureToggles, Toolkit, ToolkitConfig
-from leonida_qol.models import Direction, Focus
-from leonida_qol.simulation import SimulationRuntime
+`rest.plan(minutes)` is read only, `rest.cancel(id)` discards the plan, and
+`rest.confirm(id)` is one shot; successful duplicate confirmation returns the
+same receipt. `rest.rest(minutes)` is shorthand for an explicit plan+confirm.
+Rest requires safe context, a parked stationary eligible vehicle/seat and the
+configured natural game-time cooldown after the previous rest ends. Moving time
+backwards cannot clear that cooldown within the same identity. It is session
+state, not proven native cross-process save behavior.
 
-host = SimulationRuntime()  # synthetic, in-memory only
-host.set_context(focus=Focus.ATM)
-toolkit = Toolkit(host, ToolkitConfig(FeatureToggles(atm=True)))
-quote = toolkit.atm.quote("12.34", Direction.DEPOSIT)
-receipt = toolkit.atm.submit(quote.operation_id)
-toolkit.close()
-```
+`decay.evaluate(event)` and `decay.delta(event)` scale one confirmed attributed
+passive relationship/fitness/hunger/fatigue contribution. They never set a stat,
+run a timer, apply unrelated contributors, or skip story mechanics. The host must
+consume IDs once, provide elapsed game time/epoch/world and preserve the baseline
+on policy failure. Unknown/unsafe/disabled contexts pass through baseline.
 
-ATM quote/cancel/submit IDs are single use; repeated confirmation returns the
-same successful receipt without another host command. A stale quote needs a new
-quote and confirmation. An uncertain outcome locks further monetary commands
-for that instance; host reconciliation is required. Never automatically retry
-or reconstruct a balance after a timeout.
+`Toolkit.events` contains bounded typed metadata and named filtered subscribers,
+with no arbitrary payload/balance bag. Observer failures cannot replay a committed
+action. Subscribers must return promptly; synchronous callbacks are not preempted.
+All core host actions are blocked during notifications. See the handling guide
+for its separate owned lease and per-component switches.
 
-Outfits use `capture(name)`, `preview(preset)`, `apply(preview.operation_id)`, then
-`restore(lease.token)` or explicit `keep(lease.token)`. Only one owned temporary
-outfit may be active. `close()` attempts owned restoration and returns statuses.
-`deferred_unsafe` retains the lease for a later safe `restore`/`close` retry,
-including after the instance has closed to new actions. `superseded`,
-`identity_changed`, and `original_invalid` report a skipped restore. Never assume
-that closing in an unsafe context restored an outfit.
+`Toolkit.close()` attempts outfit and handling cleanup independently. Deferred
+unsafe leases remain for a later safe retry, including after the toolkit is
+closed to new actions. Cleanup errors raise `OutcomeUnknown` and name incomplete
+modules. Inspect `cleanup_errors`, `pending_outfit_leases`, and per-controller
+`reconciliation_required`; an empty result cannot resolve a lost apply response.
 
-Rest uses `rest.rest(minutes)` only with an eligible context and vehicle. Named
-subscribers receive one finite `TimeJump` event; failing subscribers are listed
-in the result and do not replay the completed action. Subscribers must return
-promptly; synchronous callbacks cannot be preempted. Callback-triggered host
-actions are refused to prevent recursive time advances.
-
-`decay.evaluate(event)` returns a contribution decision; it never writes a stat.
-Only the host's current, confirmed passive event is adjustable. The host must
-consume each event once and retain its own other contributions. Paused, disabled,
-stale, unsafe and unsupported contexts pass through the baseline.
+Exit codes: 0 success, 2 known refusal/invalid input, 3 unknown host outcome.
+Core errors are JSON on stderr; argparse usage errors are standard text/exit 2.

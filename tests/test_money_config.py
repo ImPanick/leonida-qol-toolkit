@@ -74,7 +74,7 @@ class ConfigTests(Case):
         self.assertFalse(value.features.rest)
 
     def test_invalid_or_unknown_config_refused(self):
-        for value in ({}, {"schema_version": True}, {"schema_version": 2}, {"schema_version": 1, "multiplayer": True},
+        for value in ({}, {"schema_version": True}, {"schema_version": 99}, {"schema_version": 1, "multiplayer": True},
                       {"schema_version": 1, "features": {"atm": 1}}, {"schema_version": 1, "features": {"unknown": True}},
                       {"schema_version": 1, "features": []}, {"schema_version": 1, "relationship_bps": 0},
                       {"schema_version": 1, "workout_bps": 20_001}, {"schema_version": 1, "max_rest_minutes": 481}):

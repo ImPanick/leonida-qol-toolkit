@@ -1,46 +1,47 @@
-# Compatibility and limitations
+# Compatibility and limits
 
-| Environment | Support in this release | Evidence |
-| --- | --- | --- |
-| Python 3.11+ standard library | Portable API and CLI | Deterministic tests; see testing instructions |
-| Synthetic reference host | All four policy modules | In-memory contract fixtures, invented IDs |
-| Unsupported/absent native host | Explicit refusal | No runtime lookup or native file writes |
-| GTA VI or another native game build | Unavailable | No native adapter, SDK/build proof, or native runtime tests |
-| Multiplayer/online/unknown mode | Unavailable | Actions refuse; decay preserves baseline |
-| Windows/macOS native behavior | Unverified | No platform-specific or game runtime claim |
+Portable code targets Python 3.11+ with the standard library. Linux/Python 3.12.14
+was exercised. Other Python versions, Windows/macOS and an external static type
+checker were not run. No runtime dependency or unknown test runner is required.
 
-The current implementation was exercised on Linux with Python 3.12. Support for
-the Python language version range is a source compatibility target; this does
-not assert that every OS/interpreter combination was run.
+The included runtime is synthetic; identifiers, vehicle classes and setting units
+have no game meaning. Unsupported/absent hosts refuse. Native GTA VI integration,
+SDK/build/mechanic proof, game input/UI, save compatibility, actual performance,
+crash recovery and other-mod coexistence remain unavailable/unverified. No game
+files or runners are accessed by this distribution.
 
-No game-native mechanic is established by this code. ATM unit scale, transaction
-rules/fees, confirmed relationship/workout event sources, permitted rest seats,
-time advance, item unlocks, stable identities and safe restoration each require
-legitimate supported API proof on an exact target build. No native identifiers,
-offsets, undocumented runner behavior or proprietary implementation is assumed.
+Protocol 2 requires an explicit supported world/build/save-schema stamp advertised
+by the adapter. Legacy protocol 1, unknown worlds/builds/schemas, online/unknown
+mode and unsafe mission/context refuse. Manifest/capability/ownership claims are
+trusted adapter assertions, not independent proof. Atomic host revalidation is
+mandatory despite preliminary core snapshots.
 
-Adapters are trusted implementations, not a sandbox. A manifest is an adapter's
-attestation; it is not independent proof of offline mode or compatibility. Core
-snapshot checks are preliminary: atomic host revalidation is mandatory. Neither
-Python typing nor a manifest can make an untrustworthy host safe.
+Configuration schema 1 reads with safe new defaults and exports as schema 2.
+Version-1 editable workspaces preserve selected presets and explicit overrides.
+Preset database/export schema remains 1, so existing preset data needs no rewrite
+or migration. Intent journals have their own schema 1. Unknown newer schemas and
+corrupt files are preserved and refused. Upgrades do not touch user settings/data.
 
-Operation IDs and receipt caches are bounded, session-scoped portable state.
-Production native ATM idempotency, crash recovery, reconciliation after uncertain
-commands, save-slot changes and unload handling need durable adapter support.
-The synthetic host's in-memory ledger is not that evidence. When a lease response
-is lost after applying an outfit, the core cannot reconstruct ownership; the host
-must reconcile/clean it up. Unsafe restoration is reported and deferred.
+The optional core intent journal durably records pre-submit state and successful
+receipts, preventing automatic core resubmission after restart. It cannot provide
+native host exactly-once semantics, prove a lost command failed, or reconcile an
+unknown outcome. Submitted/uncertain records require supported host evidence;
+there is no CLI native execute or manual balance-edit shortcut.
 
-Decay carry resets at identity/time epoch changes and drops less than one unit
-per affected channel. There is no wall-clock estimation or retrospective
-catch-up work. Source attribution is mandatory: story and unknown-source events
-are passed through unchanged. This package never edits saves or sets stat totals.
+Owned appearance/handling restoration is conditional and can remain deferred.
+A missing lease reply cannot be reconstructed by the core. A different vehicle
+is not modified to clean up the previous vehicle. Stop safely and return to the
+owned vehicle when needed. Native durable lease cleanup/crash recovery remains a
+host dependency. Other mods' ownership/revisions are preserved conservatively.
 
-The input helper observes host-provided samples; it does not hook the OS, map a
-gamepad, draw a native menu, consume game inputs or establish coexistence with
-another mod. Hosts must provide every key observation across focus transitions.
+Contribution/time scaling applies only to confirmed integer passive deltas.
+Story/unknown contributions pass through. Identity/time epoch changes reset
+fractional carry without catch-up; less than one unit per channel can be dropped.
+Rest cooldown is session state based on natural game time, not proven persistent
+native save behavior. No timer, need stat or fuel mechanic is invented.
 
-The project uses a separate package/config/data namespace and has no mandatory
-interop service. Actual pairwise compatibility with other mods, controller input,
-mission behavior, in-game performance, native install/uninstall and native load/
-unload remain unverified. No third-party game assets or leaked code are included.
+Input and event helpers are synchronous/caller-driven. Hosts must provide samples
+across focus transitions. Callbacks must return promptly; they cannot be preempted.
+Python socket creation/connection is blocked in one deterministic demo test, not
+at the OS network-namespace layer. No native compatibility or perfection claim
+should be inferred from passing portable tests.

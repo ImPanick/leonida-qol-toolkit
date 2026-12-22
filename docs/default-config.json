@@ -1,13 +1,49 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "features": {
     "atm": false,
     "relationships": false,
     "workout": false,
     "rest": false,
-    "outfits": false
+    "outfits": false,
+    "hunger": false,
+    "fatigue": false,
+    "handling": false
   },
   "relationship_bps": 10000,
   "workout_bps": 10000,
-  "max_rest_minutes": 480
+  "max_rest_minutes": 480,
+  "relationship_time_bps": 10000,
+  "workout_time_bps": 10000,
+  "rest_cooldown_minutes": 30,
+  "rest_stationary_ms": 5000,
+  "controls": [],
+  "hunger_bps": 10000,
+  "fatigue_bps": 10000,
+  "hunger_time_bps": 10000,
+  "fatigue_time_bps": 10000,
+  "handling_profile": {
+    "name": "stock",
+    "multipliers": {
+      "steering_response": 10000,
+      "speed_sensitivity": 10000,
+      "grip": 10000,
+      "braking": 10000,
+      "suspension": 10000,
+      "damping": 10000,
+      "body_roll": 10000,
+      "weight_transfer": 10000
+    },
+    "class_scales": []
+  },
+  "handling_components": {
+    "steering_response": true,
+    "speed_sensitivity": true,
+    "grip": true,
+    "braking": true,
+    "suspension": true,
+    "damping": true,
+    "body_roll": true,
+    "weight_transfer": true
+  }
 }

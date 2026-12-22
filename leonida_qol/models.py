@@ -1,14 +1,14 @@
 """Immutable, typed data exchanged with a trusted runtime adapter."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum
 import re
 
 from .errors import ToolkitError
 
 MAX_UNITS = 2**63 - 1
-PROTOCOL_VERSION = 1
+PROTOCOL_VERSION = 2
 
 
 def integer(value: object, name: str, minimum: int = 0, maximum: int = MAX_UNITS) -> int:
@@ -40,6 +40,8 @@ class Capability(str, Enum):
     OUTFITS = "outfits_owned_restore"
     REST = "parked_time_advance"
     DECAY = "passive_decay_events"
+    NEEDS = "attributed_passive_needs"
+    HANDLING = "owned_vehicle_handling"
 
 
 class Focus(str, Enum):
@@ -57,12 +59,29 @@ class Direction(str, Enum):
 class Mechanic(str, Enum):
     RELATIONSHIP = "relationship"
     WORKOUT = "workout"
+    HUNGER = "hunger"
+    FATIGUE = "fatigue"
 
 
 class DecaySource(str, Enum):
     PASSIVE = "passive"
     STORY = "story"
     OTHER = "other"
+
+
+@dataclass(frozen=True)
+class WorldStamp:
+    world_id: str = "unknown"
+    build_id: str = "unknown"
+    save_schema: int = 0
+    supported: bool = False
+
+    def __post_init__(self) -> None:
+        identifier(self.world_id, "world")
+        identifier(self.build_id, "build")
+        integer(self.save_schema, "save schema", 0, 1_000_000)
+        if type(self.supported) is not bool or (self.supported and self.save_schema == 0):
+            raise ToolkitError("world", "Supported worlds need a known positive save schema.")
 
 
 @dataclass(frozen=True)
@@ -73,6 +92,7 @@ class Manifest:
     protocol_version: int = PROTOCOL_VERSION
     target_build: str = ""
     api_reference: str = ""
+    worlds: frozenset[WorldStamp] = frozenset()
 
 
 @dataclass(frozen=True)
@@ -96,6 +116,9 @@ class VehicleState:
     stationary_ms: int
     safe_seat: bool
     protected: bool = False
+    generation: int = 1
+    vehicle_class: str = "unknown"
+    supported: bool = False
 
 
 @dataclass(frozen=True)
@@ -114,6 +137,7 @@ class Context:
     alive: bool = True
     paused: bool = False
     vehicle: VehicleState | None = None
+    world: WorldStamp = field(default_factory=WorldStamp)
 
 
 @dataclass(frozen=True)
@@ -242,6 +266,32 @@ class OutfitLease:
     original: Outfit
     applied: Outfit
     appearance_revision: int
+    world: WorldStamp = field(default_factory=WorldStamp)
+
+
+@dataclass(frozen=True)
+class OutfitSnapshot:
+    name: str
+    identity: Identity
+    world: WorldStamp
+    outfit: Outfit
+    context_revision: int
+    schema_version: int = 1
+
+    def __post_init__(self) -> None:
+        Preset(self.name, self.outfit)
+        integer(self.context_revision, "snapshot revision")
+        if type(self.schema_version) is not int or self.schema_version != 1:
+            raise ToolkitError("snapshot_version", "Only outfit snapshot schema 1 is supported.")
+        if not isinstance(self.identity, Identity) or not isinstance(self.world, WorldStamp) or not self.world.supported:
+            raise ToolkitError("snapshot_world", "Snapshots need a supported world and typed identity.")
+
+
+@dataclass(frozen=True)
+class OutfitChange:
+    slot: str
+    before: str
+    after: str
 
 
 class RestoreStatus(str, Enum):
@@ -292,6 +342,7 @@ class DecayEvent:
     channel: str
     baseline_units: int
     source: DecaySource
+    world: WorldStamp = field(default_factory=WorldStamp)
 
     def __post_init__(self) -> None:
         identifier(self.event_id, "event id")
@@ -310,3 +361,4 @@ class DecayDecision:
     units: int
     multiplier_bps: int
     reason: str
+    time_scale_bps: int = 10_000

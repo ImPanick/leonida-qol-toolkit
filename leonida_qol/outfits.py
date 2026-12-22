@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from .errors import OutcomeUnknown, ToolkitError
 from .gate import Gate
-from .models import Capability, Focus, OutfitLease, OutfitPreview, Preset, RestoreResult, RestoreStatus, identifier, integer
+from .models import Capability, Focus, OutfitChange, OutfitLease, OutfitPreview, OutfitSnapshot, Preset, RestoreResult, RestoreStatus, identifier, integer
 
 
 class OutfitController:
@@ -31,6 +31,25 @@ class OutfitController:
             self._previews[preview.operation_id] = preview
             return preview
 
+    def snapshot(self, name: str) -> OutfitSnapshot:
+        with self._gate.lock:
+            context = self._gate.context(self._enabled, Capability.OUTFITS, Focus.OUTFITS)
+            preset = self.capture(name)
+            return OutfitSnapshot(name, context.identity, context.world, preset.outfit, context.revision)
+
+    def preview_snapshot(self, snapshot: OutfitSnapshot) -> OutfitPreview:
+        with self._gate.lock:
+            context = self._gate.context(self._enabled, Capability.OUTFITS, Focus.OUTFITS)
+            if not isinstance(snapshot, OutfitSnapshot) or (snapshot.identity, snapshot.world) != (context.identity, context.world):
+                raise ToolkitError("snapshot_identity", "Snapshot belongs to another character/save generation or world version.")
+            return self.preview(Preset(snapshot.name, snapshot.outfit))
+
+    @staticmethod
+    def changes(preview: OutfitPreview) -> tuple[OutfitChange, ...]:
+        previous = {p.slot: p.item for p in preview.previous.pieces}
+        return tuple(OutfitChange(piece.slot, previous[piece.slot], piece.item) for piece in preview.preset.outfit.pieces
+                     if previous[piece.slot] != piece.item)
+
     def apply(self, operation_id: str) -> OutfitLease:
         with self._gate.lock:
             self._gate.context(self._enabled, Capability.OUTFITS, Focus.OUTFITS)
@@ -47,7 +66,7 @@ class OutfitController:
                 self._uncertain = True
                 raise OutcomeUnknown("Appearance outcome is unknown; host cleanup is required.") from exc
             try:
-                if not isinstance(lease, OutfitLease) or lease.identity != preview.context.identity or lease.applied != preview.preset.outfit or lease.original != preview.previous:
+                if not isinstance(lease, OutfitLease) or lease.identity != preview.context.identity or lease.world != preview.context.world or lease.applied != preview.preset.outfit or lease.original != preview.previous:
                     raise OutcomeUnknown("Host returned an invalid appearance lease.")
                 identifier(lease.token, "lease token")
                 integer(lease.appearance_revision, "appearance revision", 1)
@@ -55,6 +74,7 @@ class OutfitController:
                 self._uncertain = True
                 raise OutcomeUnknown("Appearance outcome is unknown; host cleanup is required.") from exc
             self._leases[lease.token] = lease
+            self._gate.emit("outfit.changed", operation_id, preview.context, "applied")
             return lease
 
     def restore(self, token: str) -> RestoreResult:
@@ -64,8 +84,15 @@ class OutfitController:
             lease = self._leases.get(token)
             if lease is None:
                 return RestoreResult(token, RestoreStatus.CLOSED)
-            result = self._gate.runtime.restore_outfit(lease)
+            try:
+                result = self._gate.runtime.restore_outfit(lease)
+            except ToolkitError:
+                raise
+            except Exception as exc:
+                self._uncertain = True
+                raise OutcomeUnknown("Appearance restoration outcome unknown.") from exc
             if not isinstance(result, RestoreResult) or result.token != token or not isinstance(result.status, RestoreStatus):
+                self._uncertain = True
                 raise OutcomeUnknown("Host returned an invalid restore result.")
             if result.status is not RestoreStatus.DEFERRED:
                 del self._leases[token]

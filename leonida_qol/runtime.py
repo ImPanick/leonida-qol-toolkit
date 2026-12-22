@@ -10,6 +10,7 @@ from .models import (
     Account, Context, Manifest, Outfit, OutfitLease, OutfitPreview,
     RestRequest, RestoreResult, TimeJump, TransactionReceipt, TransactionRequest, Wardrobe,
 )
+from .handling_models import HandlingBaseline, HandlingLease, HandlingPreview
 
 
 @runtime_checkable
@@ -34,3 +35,9 @@ class Runtime(Protocol):
     def release_outfit(self, lease: OutfitLease) -> None: ...
 
     def advance_time(self, request: RestRequest) -> TimeJump: ...
+
+    def read_handling(self, expected: Context) -> HandlingBaseline: ...
+
+    def apply_handling(self, preview: HandlingPreview) -> HandlingLease: ...
+
+    def restore_handling(self, lease: HandlingLease) -> RestoreResult: ...
