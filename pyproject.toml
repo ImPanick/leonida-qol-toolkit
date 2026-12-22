@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "leonida-qol-toolkit"
+version = "0.1.0"
+description = "Portable offline QoL policies and typed host contract; no native integration"
+readme = "README.md"
+requires-python = ">=3.11"
+license = {text = "MIT"}
+dependencies = []
+
+[project.scripts]
+leonida-qol = "leonida_qol.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["leonida_qol*"]
+
+[tool.setuptools.package-data]
+leonida_qol = ["py.typed"]

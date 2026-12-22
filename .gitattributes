@@ -1,0 +1,5 @@
+* text=auto eol=lf
+.development export-ignore
+.development/** export-ignore
+**/.development export-ignore
+**/.development/** export-ignore
