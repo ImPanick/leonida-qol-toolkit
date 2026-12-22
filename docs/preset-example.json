@@ -1,0 +1,10 @@
+{
+  "name": "Synthetic evening",
+  "outfit": {
+    "model": "synthetic-model",
+    "pieces": [
+      {"slot": "top", "item": "synthetic-jacket"},
+      {"slot": "legs", "item": "synthetic-shorts"}
+    ]
+  }
+}

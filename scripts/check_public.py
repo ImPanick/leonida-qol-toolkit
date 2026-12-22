@@ -8,6 +8,7 @@ import sys
 ROOT_FILES = {".gitignore", ".gitattributes", "README.md", "LICENSE", "pyproject.toml"}
 ROOT_DIRS = {".githooks", "docs", "leonida_qol", "scripts", "tests"}
 FORBIDDEN_SUFFIXES = {".zip", ".sqlite3", ".log", ".pyc", ".pyo"}
+SOURCE_SUFFIXES = {".py", ".md", ".json", ".toml", ".typed"}
 
 
 def validate_paths(paths: list[str]) -> None:
@@ -24,12 +25,24 @@ def validate_paths(paths: list[str]) -> None:
             raise ValueError(f"Unreviewed public root file: {name}")
         if len(parts) > 1 and parts[0] not in ROOT_DIRS:
             raise ValueError(f"Unreviewed public directory: {name}")
+        if len(parts) > 1 and parts[0] != ".githooks" and path.suffix not in SOURCE_SUFFIXES:
+            raise ValueError(f"Unreviewed public file type: {name}")
+        if parts[0] == ".githooks" and name != ".githooks/pre-commit":
+            raise ValueError(f"Unreviewed hook: {name}")
 
 
 def main() -> int:
-    result = subprocess.run(["git", "ls-files", "-z"], check=True, stdout=subprocess.PIPE)
+    result = subprocess.run(["git", "ls-files", "--stage", "-z"], check=True, stdout=subprocess.PIPE)
     try:
-        validate_paths([p for p in result.stdout.decode().split("\0") if p])
+        entries = [p.split("\t", 1) for p in result.stdout.decode().split("\0") if p]
+        validate_paths([entry[1] for entry in entries])
+        for metadata, name in entries:
+            if metadata.split()[0] not in {"100644", "100755"}:
+                raise ValueError(f"Non-regular public file: {name}")
+            if name.endswith(".md"):
+                content = subprocess.check_output(["git", "show", f":{name}"])
+                if b"PRIVATE DEVELOPMENT DOCUMENT" in content:
+                    raise ValueError(f"Private document content: {name}")
     except ValueError as exc:
         print(str(exc), file=sys.stderr)
         return 1

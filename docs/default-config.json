@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "features": {
+    "atm": false,
+    "relationships": false,
+    "workout": false,
+    "rest": false,
+    "outfits": false
+  },
+  "relationship_bps": 10000,
+  "workout_bps": 10000,
+  "max_rest_minutes": 480
+}

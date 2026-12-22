@@ -17,5 +17,8 @@ leonida-qol = "leonida_qol.cli:main"
 [tool.setuptools.packages.find]
 include = ["leonida_qol*"]
 
+[tool.setuptools]
+include-package-data = false
+
 [tool.setuptools.package-data]
 leonida_qol = ["py.typed"]
