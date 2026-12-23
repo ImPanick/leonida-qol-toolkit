@@ -1,21 +1,22 @@
 ## What is it?
 
-Leonida QoL is an experimental ViceHook 0.16.0 add-on for offline story mode.
+Leonida QoL is a modular offline story-mode toolkit. Beta; in-game validation is pending.
 
 ## What does it do?
 
-Offers optional clock and vehicle-speed displays, plus saved parking-place markers.
-Each feature has its own switch, editable presets and reset controls.
+Fine-tunes one car's mass, steering, braking, traction split, upshifts, caps and forward
+gear ratios. Stock, Classic/Arcade, Balanced, Realistic and Custom profiles stay editable;
+each component has its own switch, adjustment and restore.
 
 ## How to use it in the game?
 
-Open **ViceMenu → Lua mods → Leonida QoL**. Enable the displays or parking places.
-Stay stopped, then choose **Remember this parking place**. Use **Forget parking places** to clear them.
-Use Enter to select and Left/Right to adjust choices.
+Open **ViceMenu → Plugins → Leonida QoL**. Stop safely as the driver, enable **Vehicle
+handling**, choose your tuning, then **Preview handling → Apply preview**. Enter selects;
+Left/Right adjusts. **Restore owned handling** reverts your changes.
 
 ## How to install it?
 
-With ViceHook 0.16.0 and ViceMenu installed, copy `game/vicehook/leonida_qol` into
-`mods/scripts/leonida_qol`, then reload Lua mods. To uninstall, remove its Lua files
-and `manifest.ini`, keep `store.json` to preserve your settings and places, and reload Lua mods.
-See [developer compatibility notes](docs/vicehook-integration.md) and the [offline tools guide](docs/usage.md).
+With **ViceHook 0.31.0** and ViceMenu installed, download the native beta artifact from a
+passing [Actions run](https://github.com/ImPanick/leonida-qol-toolkit/actions), or
+[build from source](docs/native-handling.md). Copy `LeonidaQoL.asi` into `mods`, then reload plugins.
+To uninstall, restore your tuning, close the game and remove that file. Keep `LeonidaQoL.ini` for your settings.

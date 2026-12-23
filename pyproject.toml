@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "leonida-qol-toolkit"
-version = "0.3.0"
+version = "0.4.0"
 authors = [{name = "ImPanick"}]
 description = "Portable offline QoL policies, configuration and typed host contract"
 readme = "README.md"

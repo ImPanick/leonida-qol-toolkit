@@ -8,7 +8,7 @@ import sys
 ROOT_FILES = {".gitignore", ".gitattributes", "README.md", "LICENSE", "pyproject.toml"}
 ROOT_DIRS = {".githooks", ".github", "docs", "game", "leonida_qol", "scripts", "tests"}
 FORBIDDEN_SUFFIXES = {".zip", ".sqlite3", ".log", ".pyc", ".pyo"}
-SOURCE_SUFFIXES = {".py", ".md", ".json", ".toml", ".typed", ".lua"}
+SOURCE_SUFFIXES = {".py", ".md", ".json", ".toml", ".typed", ".lua", ".cpp", ".hpp"}
 
 
 def validate_paths(paths: list[str]) -> None:
@@ -31,8 +31,11 @@ def validate_paths(paths: list[str]) -> None:
             raise ValueError(f"Unreviewed hook: {name}")
         if parts[0] == ".github" and name != ".github/workflows/ci.yml":
             raise ValueError(f"Unreviewed GitHub automation: {name}")
-        if parts[0] == "game" and (parts[:3] != ("game", "vicehook", "leonida_qol") or path.name not in {"main.lua","config.lua","bindings.lua","parking.lua","manifest.ini"} or len(parts)!=4):
-            raise ValueError(f"Unreviewed game adapter file: {name}")
+        if parts[0] == "game":
+            lua = parts[:3] == ("game", "vicehook", "leonida_qol") and len(parts)==4 and path.name in {"main.lua","config.lua","bindings.lua","parking.lua","manifest.ini"}
+            native = parts[:2] == ("game", "native") and len(parts)==3 and path.name in {"main.cpp","sdk_bridge.hpp","toolkit.hpp","ViceHook.def"}
+            if not (lua or native):
+                raise ValueError(f"Unreviewed game adapter file: {name}")
 
 
 def main() -> int:

@@ -1,11 +1,20 @@
 # Installation, update and uninstall
 
-There are two separate artifacts: the Lua game add-on and the portable Python
-tools. The Python package does not install the game add-on. Python 3.11+ and the
-standard library run the offline tools; the full test suite also needs Git and a
-Lua 5.4 shared library (Ubuntu: `liblua5.4-0`).
+The native handling plugin, portable Python tools and legacy Lua display add-on
+are separate artifacts. The Python installer does not install game plugins.
+Python 3.11+/stdlib run the offline tools; full tests also need Git, a trusted
+C++17 `g++` compiler and Lua 5.4 shared library (Ubuntu: `liblua5.4-0`).
 
-## ViceHook add-on
+## Native handling plugin
+
+See [native installation, controls and build](native-handling.md). Use ViceHook
+0.31.0 with ViceMenu. From a passing native CI artifact, copy only
+`LeonidaQoL.asi` into `mods`, then reload plugins. Preserve `LeonidaQoL.ini` on
+update. Restore owned handling before reload or uninstall; close the game before
+removing this plugin. INI/import/export files are user data and can be retained.
+The plugin does not install or patch game files or native saves.
+
+## Legacy ViceHook 0.16 Lua add-on
 
 Use ViceHook **0.16.0** with ViceMenu. Copy `game/vicehook/leonida_qol` from the
 source into the hook's `mods/scripts/leonida_qol` folder, then reload Lua mods.
@@ -95,7 +104,7 @@ approaches preserve separate preset data, exports and user configuration.
 Deleting user data is a separate, explicit manual action after taking a backup.
 The Python installer creates no game files or shared service entries.
 
-For 0.1→0.3, the Python preset database remains schema 1 and requires no rewrite.
+For 0.1→0.4, the Python preset database remains schema 1 and requires no rewrite.
 Legacy settings read with safe new defaults. User settings files and explicit
 overrides are preserved. Protocol-1 host adapters are unsupported by protocol 2.
 The Lua add-on does not implement the Python mutation protocol.

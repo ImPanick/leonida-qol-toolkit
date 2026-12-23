@@ -6,8 +6,11 @@ checker were not run. No runtime dependency or unknown test runner is required.
 
 The Python core's included runtime is synthetic; its identifiers, vehicle classes
 and setting units have no game meaning. Unsupported/absent hosts refuse. The
-separate Lua add-on targets ViceHook 0.16.0 with menu, overlay and owned bookmark
-calls; see [its SDK contract and fixture evidence](vicehook-integration.md).
+separate [native handling plugin](native-handling.md) targets ViceHook 0.31.0 and
+the documented story build timestamp 1794606036, with synchronous SDK get/set,
+cooperative entity metadata ownership and readback checks. Its measured mass bands
+are independent from the Python reference's abstract vehicle classes. The older
+Lua 0.16 add-on is a separate legacy artifact.
 Actual game/menu behavior, save compatibility, performance, crash recovery and
 other-mod coexistence have not been verified in a live runtime.
 

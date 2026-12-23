@@ -4,3 +4,4 @@
 **/.development export-ignore
 **/.development/** export-ignore
 game/vicehook/leonida_qol/store.json* export-ignore
+game/native/LeonidaQoL*.ini* export-ignore

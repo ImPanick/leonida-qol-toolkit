@@ -7,7 +7,7 @@ python3 -m compileall -q leonida_qol scripts tests
 python3 scripts/benchmark.py --iterations 10000
 ```
 
-Use Python 3.11+, Git and a Lua 5.4 shared library from the public source root.
+Use Python 3.11+, Git, C++17 `g++` and a Lua 5.4 shared library from the public source root.
 Tests use temporary toolkit
 files, synthetic identifiers and the standard unittest runner; no network service
 or game is required. Real module entry-point tests exercise command JSON/exit
@@ -59,6 +59,21 @@ The package check requires setuptools 84.2.1 and wheel 0.48.0 already installed.
 The Git history check scans all reachable committed paths/content, including removed
 files, and redacts matching credential bytes in diagnostics. It is a bounded
 pattern audit, not a proof that arbitrary secrets cannot exist.
+
+## Native handling contracts and build
+
+`python3 scripts/test_native.py` compiles policy contracts and the actual
+`DllMain`/script/menu adapter against an original SDK fixture. It covers every
+independent component, defaults, profiles, no stacking, bounds, world/vehicle/
+baseline races, competing owners, per-field restore, deferred cleanup, uncertain
+writes and schema-safe settings. `--sanitize` adds AddressSanitizer and
+UndefinedBehaviorSanitizer. This needs no SDK binary or game.
+
+The native CI job builds the x64 `.asi` against four hash-pinned public ViceHook
+0.31.0 headers with MinGW-w64. Native IDs are checked against that source; the PE
+architecture and imported runtime libraries are checked. The compiled beta
+artifact is retained separately. This is compilation and fixture evidence only;
+the repeatable in-game driving/lifecycle matrix is in the native handling guide.
 
 ## ViceHook fixture coverage
 

@@ -1,4 +1,8 @@
-# ViceHook integration: developer evidence and compatibility
+# Legacy Lua integration: developer evidence and compatibility
+
+This page records the separate 0.16 Lua display/bookmark adapter. The primary
+gameplay increment is now the [0.31 native handling adapter](native-handling.md);
+see [current exact SDK coverage](sdk-coverage.md) for the wider vision.
 
 The original Lua adapter targets public ViceHook **0.16.0**, Lua API **2**,
 pinned source commit `b0992801087c635fb814ad86db1603e0095e791e`.

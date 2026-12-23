@@ -4,7 +4,9 @@
 [`models.py`](../leonida_qol/models.py). The package includes `py.typed`. Protocol 1 adapters are refused by protocol 2. Runtime
 structural checks establish method presence only, not correctness. The reference
 host is [`SimulationRuntime`](../leonida_qol/simulation.py). There is no native
-implementation.
+implementation of this complete Python protocol. The separate C++
+[handling adapter](native-handling.md) binds a smaller documented SDK surface;
+it does not advertise native ATM/rest/decay/outfit capabilities to this protocol.
 
 ## Manifest and identity
 

@@ -16,3 +16,9 @@ dist/
 .env.*
 # ViceHook mod-local user data is never distributed.
 /game/vicehook/leonida_qol/store.json*
+*.asi
+*.dll
+*.exe
+*.a
+*.o
+/game/native/LeonidaQoL*.ini*

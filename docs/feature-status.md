@@ -1,9 +1,13 @@
 # Implemented features and blocked candidates
 
-The [ViceHook add-on](vicehook-integration.md) implements optional game-clock and
-vehicle-speed overlays plus owned parking-position bookmarks using the documented
-0.16.0 SDK. All three switches start off. This entry point has fixture evidence;
-live game compatibility is unverified.
+The [native handling adapter](native-handling.md) targets ViceHook 0.31.0 and
+implements eleven independently configurable per-car components with presets,
+readback/owner checks and restoration. Its build and fixtures are separate from
+live game acceptance. [SDK coverage](sdk-coverage.md) names the exact remaining
+bindings for the rest of the vision. Handling defaults off.
+
+The older [0.16 Lua display add-on](vicehook-integration.md) remains in source as
+a separate legacy artifact; it is not needed by native handling.
 
 Run `python3 -m leonida_qol features` for the separate Python host's capability
 reasons. Its eight policy switches default off. The table below describes that
