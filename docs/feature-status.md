@@ -1,5 +1,9 @@
 # Implemented features and blocked candidates
 
+See the [player-facing feature overview](feature-overview.md) for the full vision
+and clear SDK/portable/planned labels. This page describes the portable host's
+capability catalogue and its technical dependencies.
+
 The [native handling adapter](native-handling.md) targets ViceHook 0.31.0 and
 implements eleven independently configurable per-car components with presets,
 readback/owner checks and restoration. Its build and fixtures are separate from
