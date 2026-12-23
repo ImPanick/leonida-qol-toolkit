@@ -21,6 +21,7 @@ void event(const std::string& name){auto [fn,ctx]=events.at(name);fn(name.c_str(
 }
 using test::check;
 std::filesystem::path fixture_settings_path(){return test::folder/"LeonidaQoL.ini";}
+std::filesystem::path fixture_hook_path(){return test::folder/"ViceHook.dll";}
 std::uint32_t getHookVersion(){return 0x001f00u;}std::uint32_t getGameVersion(){return test::build;}bool gameStoryKnown(){return true;}
 int getHookFeature(const char*){return 1;}BOOL nativeExists(std::uint64_t id){for(auto b:leonida::native_bindings)if(b.id==id)return TRUE;throw std::runtime_error("Unknown native ID");}
 BOOL getFlowState(VhFlow* flow){*flow={TRUE,TRUE,FALSE,3};return TRUE;}int autosaveRunning(){return 0;}
@@ -67,6 +68,11 @@ void scriptWait(DWORD ms){check(ms==0,"Yields each frame");++test::frame;using t
 }
 int main(int argc,char** argv){
  check(argc==2,"Temporary directory supplied");test::folder=argv[1];
+ check(config_path()==fixture_settings_path(),"Settings use stable hook folder, including Unicode paths");
+ for(const auto& invalid:std::array<std::filesystem::path,3>{std::filesystem::path{},"ViceHook.dll",std::filesystem::path{"/"}}){
+    bool refused=false;try{settings_beside_hook(invalid);}catch(const std::runtime_error&){refused=true;}
+    check(refused,"Unknown or relative hook location refuses settings initialization");
+ }
  std::array<float,10> values={1565,.735f,.45f,.5f,.5f,.58f,.7f,.9f,6.28f,150};
  for(std::size_t i=0;i<values.size();++i)test::fields[static_cast<std::uint32_t>(i)+1]=values[i];
  for(int i=1;i<7;++i)test::fields[VH_HANDLING_GEAR_RATIO(i)]=4.0f/i;
