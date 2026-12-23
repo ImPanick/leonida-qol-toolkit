@@ -7,7 +7,7 @@ python3 -m leonida_qol demo
 python3 -m leonida_qol amount 12,34 --format comma
 ```
 
-`status` reports no native adapter. `features` distinguishes portable logic from
+The Python `status` reports no native mutation adapter. `features` distinguishes portable logic from
 blocked gameplay candidates. `amount` parses only; there is no native transaction
 CLI. Input uses exact integer minor units and an explicit decimal mark, without
 grouping, signs, exponents, whitespace, Unicode digits or excess precision.

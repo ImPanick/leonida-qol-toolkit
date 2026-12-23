@@ -36,5 +36,4 @@ Review the exported membership before distribution. The standard package finder
 includes only `leonida_qol` and its `py.typed` marker; private working directories
 are excluded from package data.
 
-This workflow creates a local artifact only. It does not create a GitHub remote,
-push a repository, publish a package, or enable native integration.
+The source exporter creates a local artifact only. GitHub publication is a separate authorized operation after history/privacy/license audits, configured identity verification and local checks. The exporter never pushes, publishes a package or enables native integration.

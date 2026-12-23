@@ -1,9 +1,33 @@
 # Installation, update and uninstall
 
-This release is a portable Python package. It installs no game files and includes
-no native runner, loader, plugin binary or game detection. Python 3.11+ and the
-standard library are enough to run the source. Git is needed for the release
-guard tests and for exporting a new committed source archive.
+There are two separate artifacts: the Lua game add-on and the portable Python
+tools. The Python package does not install the game add-on. Python 3.11+ and the
+standard library run the offline tools; the full test suite also needs Git and a
+Lua 5.4 shared library (Ubuntu: `liblua5.4-0`).
+
+## ViceHook add-on
+
+Use ViceHook **0.16.0** with ViceMenu. Copy `game/vicehook/leonida_qol` from the
+source into the hook's `mods/scripts/leonida_qol` folder, then reload Lua mods.
+Alternatively, extract the add-on ZIP's `scripts/leonida_qol` into `mods`.
+Open **ViceMenu → Lua mods → Leonida QoL**; every feature starts off.
+
+Before updating, back up this mod's `store.json`. Replace only its four Lua files,
+`manifest.ini` and optional `LICENSE`; keep `store.json`. Its config and parking
+records are mod-local and separate from native saves and Python toolkit data.
+Unknown versions or corrupt records are preserved and refused. For recovery,
+disable the mod and keep a copy before manually moving its own store aside.
+
+To uninstall, remove only this mod's Lua files, manifest and optional license,
+then reload Lua mods. Keep its `store.json` to retain choices and parking places.
+Never delete the shared `scripts` directory or another mod's files. See
+[integration evidence](vicehook-integration.md) for the target and runtime limits.
+
+To build the add-on ZIP from source:
+
+```sh
+python3 scripts/package_vicehook.py --output /path/outside/repository/leonida-qol-game.zip
+```
 
 ## Run from source
 
@@ -69,7 +93,9 @@ recovery is needed.
 For source-only use, remove the extracted source folder when finished. Both
 approaches preserve separate preset data, exports and user configuration.
 Deleting user data is a separate, explicit manual action after taking a backup.
-There are no game files, shared service entries or native save modifications to
-undo. Native install/update/uninstall has not been implemented or tested.
+The Python installer creates no game files or shared service entries.
 
-For 0.1→0.2, preset database schema remains 1 and requires no rewrite. Legacy settings read with safe new defaults. User settings files and explicit overrides are preserved; the installer never edits them. Protocol-1 host adapters are unsupported by protocol 2. No native adapter was shipped in either version.
+For 0.1→0.3, the Python preset database remains schema 1 and requires no rewrite.
+Legacy settings read with safe new defaults. User settings files and explicit
+overrides are preserved. Protocol-1 host adapters are unsupported by protocol 2.
+The Lua add-on does not implement the Python mutation protocol.

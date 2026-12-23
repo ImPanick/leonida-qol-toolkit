@@ -3,3 +3,4 @@
 .development/** export-ignore
 **/.development export-ignore
 **/.development/** export-ignore
+game/vicehook/leonida_qol/store.json* export-ignore

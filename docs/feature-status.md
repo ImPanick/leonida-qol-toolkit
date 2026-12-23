@@ -1,8 +1,13 @@
 # Implemented features and blocked candidates
 
-Run `python3 -m leonida_qol features` for the current host's capability reasons.
-All eight gameplay switches default off. Presets are configuration starting
-points, never native support claims.
+The [ViceHook add-on](vicehook-integration.md) implements optional game-clock and
+vehicle-speed overlays plus owned parking-position bookmarks using the documented
+0.16.0 SDK. All three switches start off. This entry point has fixture evidence;
+live game compatibility is unverified.
+
+Run `python3 -m leonida_qol features` for the separate Python host's capability
+reasons. Its eight policy switches default off. The table below describes that
+portable core; its mutation logic is not bound into the Lua add-on.
 
 | Area | Implemented now | Requires a real supported runtime |
 | --- | --- | --- |
@@ -15,8 +20,9 @@ points, never native support claims.
 | Accessibility/controls | Caller-driven chords/holds, conflict/remap/focus policy | Accessible native UI, safe input consumption, controller usability |
 | Data/config/events | Local SQLite/JSON, presets/overrides/reset, bounded deltas/events | Exact native identity/build/save guarantees |
 
-Blocked candidates are deliberately not implemented gameplay: travel/navigation
-and HUD preferences need scoped ownership that preserves other map mods; weapon
+Further travel/navigation and global HUD preferences need scoped ownership that
+preserves other map mods; the implemented overlay/parking slice changes neither
+global HUD preferences nor waypoints. Weapon
 loadouts require verified ownership/unlocks and protected mission gear; fuel needs
 a confirmed supported mechanic; camera and interaction prompts need reversible
 host APIs; shop convenience must preserve prices/capacity/economy/story rules;

@@ -7,7 +7,8 @@ python3 -m compileall -q leonida_qol scripts tests
 python3 scripts/benchmark.py --iterations 10000
 ```
 
-Use Python 3.11+ and Git from the public source root. Tests use temporary toolkit
+Use Python 3.11+, Git and a Lua 5.4 shared library from the public source root.
+Tests use temporary toolkit
 files, synthetic identifiers and the standard unittest runner; no network service
 or game is required. Real module entry-point tests exercise command JSON/exit
 codes, editable preset workspaces, reset/import/export, exact offline intents,
@@ -31,7 +32,43 @@ latency or game performance claim follows from these measurements.
 
 Validate the delivered ZIP by extracting into a fresh directory and repeating
 the complete suite/demo. Package lifecycle evidence must run the installed CLI
-outside the source tree, upgrade 0.1→0.2 with user config/exports preserved, then
+outside the source tree, upgrade 0.1→current with user config/exports preserved, then
 uninstall without deleting data. Compilation/structural Protocol tests are not
 an external static type analysis. Power-loss, cross-OS, live native, real other-mod
 and actual handling-course tests remain blocked or unverified.
+
+## GitHub Actions
+
+`.github/workflows/ci.yml` runs the deterministic suite, history/source audit,
+compilation and standalone demo on Python 3.11/3.12/3.13 under Ubuntu 24.04.
+Its separate Python 3.12 package job pins setuptools/wheel, builds a wheel,
+checks an offline 0.1-to-current upgrade, installed console execution, data retention,
+uninstall, a fresh source ZIP extraction/test run, and a separate Lua distribution
+ZIP extraction/entry-point fixture run. Actions are pinned to full
+upstream commit SHAs; job token permissions are read only and checkout credentials
+are not persisted. Build-tool setup downloads precede the network-free package/test
+commands. A configured workflow is not evidence that a remote run passed; check the
+actual GitHub Actions run for its commit before making that claim.
+
+```sh
+python3 scripts/audit_public.py --history --attribution
+python3 scripts/verify_package.py --baseline-ref a7635325b2e773533d37650c23625cfdd3064a58 --work-dir /path/outside/repository/new-check
+```
+
+The package check requires setuptools 84.2.1 and wheel 0.48.0 already installed.
+The Git history check scans all reachable committed paths/content, including removed
+files, and redacts matching credential bytes in diagnostics. It is a bounded
+pattern audit, not a proof that arbitrary secrets cannot exist.
+
+## ViceHook fixture coverage
+
+`python3 scripts/test_vicehook.py` syntax compiles the original Lua files and
+loads the actual `main.lua` against a strict original SDK fixture. Ubuntu's
+`liblua5.4-0` provides the interpreter; no test is silently skipped if missing.
+Use `--mod-root /path/to/extracted/scripts/leonida_qol` to check the packaged files.
+The fixture covers native names/argument counts and fault caching; clock/speed
+format and read throttling; independent switches/presets/reset/persistence; owned
+markers, duplicate/limit/unknown-data guards; mission/save/player event blocking;
+unsafe/changed contexts and time rollback; paused disable and unload cleanup;
+and marker/storage uncertainty without replay. These are fixture assertions,
+not game acceptance evidence. Live acceptance remains listed in the integration doc.

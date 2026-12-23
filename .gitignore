@@ -14,3 +14,5 @@ dist/
 *.log
 .env
 .env.*
+# ViceHook mod-local user data is never distributed.
+/game/vicehook/leonida_qol/store.json*

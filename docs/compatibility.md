@@ -4,11 +4,12 @@ Portable code targets Python 3.11+ with the standard library. Linux/Python 3.12.
 was exercised. Other Python versions, Windows/macOS and an external static type
 checker were not run. No runtime dependency or unknown test runner is required.
 
-The included runtime is synthetic; identifiers, vehicle classes and setting units
-have no game meaning. Unsupported/absent hosts refuse. Native GTA VI integration,
-SDK/build/mechanic proof, game input/UI, save compatibility, actual performance,
-crash recovery and other-mod coexistence remain unavailable/unverified. No game
-files or runners are accessed by this distribution.
+The Python core's included runtime is synthetic; its identifiers, vehicle classes
+and setting units have no game meaning. Unsupported/absent hosts refuse. The
+separate Lua add-on targets ViceHook 0.16.0 with menu, overlay and owned bookmark
+calls; see [its SDK contract and fixture evidence](vicehook-integration.md).
+Actual game/menu behavior, save compatibility, performance, crash recovery and
+other-mod coexistence have not been verified in a live runtime.
 
 Protocol 2 requires an explicit supported world/build/save-schema stamp advertised
 by the adapter. Legacy protocol 1, unknown worlds/builds/schemas, online/unknown
