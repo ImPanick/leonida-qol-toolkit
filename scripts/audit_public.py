@@ -11,7 +11,7 @@ import re
 import subprocess
 import sys
 
-from check_public import validate_paths
+from check_public import validate_paths, validate_svg
 
 PATTERNS = {
     "private_document": rb"PRIVATE DEVELOPMENT DOCUMENT",
@@ -38,6 +38,8 @@ def audit_content(path: str, content: bytes) -> None:
             continue
         if re.search(pattern, content):
             raise ValueError(f"Public audit category {category}: {path}")
+    if path.endswith(".svg"):
+        validate_svg(path, content)
 
 
 def git(root: pathlib.Path, *arguments: str) -> bytes:
@@ -48,7 +50,7 @@ def audit_repository(root: pathlib.Path, *, history: bool = False, staged: bool 
     if history and staged:
         raise ValueError("Choose history or staged audit.")
     references = git(root, "rev-list", "--all").decode().splitlines() if history else ["HEAD"]
-    seen: set[tuple[str, bool]] = set()
+    seen: set[tuple[str, str]] = set()
     files = 0
     for reference in references:
         if staged:
@@ -61,7 +63,7 @@ def audit_repository(root: pathlib.Path, *, history: bool = False, staged: bool 
             mode, _, blob = metadata.split() if not staged else (metadata.split()[0], "blob", metadata.split()[1])
             if mode not in {"100644", "100755"}:
                 raise ValueError(f"Non-regular public source: {name}")
-            key = (blob, name.endswith(".md"))
+            key = (blob, pathlib.PurePosixPath(name).suffix if name.endswith((".md", ".svg")) else "")
             if key not in seen:
                 audit_content(name, git(root, "cat-file", "blob", blob))
                 seen.add(key)

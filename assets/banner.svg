@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" role="img" aria-labelledby="title desc">
+  <title id="title">Leonida QoL Toolkit</title>
+  <desc id="desc">Original coastal sunset highway artwork with two cars and adjustment sliders. Your pace. Your rules.</desc>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#081425"/>
+      <stop offset="0.58" stop-color="#121a35"/>
+      <stop offset="1" stop-color="#392348"/>
+    </linearGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#ffb08a"/>
+      <stop offset="0.55" stop-color="#ff778c"/>
+      <stop offset="1" stop-color="#b66ee6"/>
+    </linearGradient>
+    <linearGradient id="road" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#1e2341"/>
+      <stop offset="1" stop-color="#070f20"/>
+    </linearGradient>
+    <clipPath id="sun-cut"><circle cx="958" cy="112" r="83"/></clipPath>
+  </defs>
+  <rect width="1200" height="320" rx="20" fill="url(#sky)"/>
+  <path d="M0 248 C240 227 442 251 658 221 S1000 185 1200 212 V320 H0Z" fill="#0a192c"/>
+  <g clip-path="url(#sun-cut)">
+    <circle cx="958" cy="112" r="83" fill="url(#sun)"/>
+    <path d="M866 141 H1050 M866 154 H1050 M866 168 H1050 M866 182 H1050" stroke="#25203f" stroke-width="5"/>
+  </g>
+  <path d="M811 193 H851 V164 H863 V181 H883 V153 H896 V192 H1029 V172 H1041 V187 H1067 V157 H1082 V194 H1200 V225 H811Z" fill="#0a1328"/>
+  <path d="M823 205 H1200" stroke="#db73c5" stroke-opacity="0.38"/>
+  <path d="M895 199 C873 229 812 268 751 320 H1200 C1128 266 1047 225 989 199Z" fill="url(#road)"/>
+  <path d="M895 199 C870 232 821 263 773 306" fill="none" stroke="#7ae4ee" stroke-width="2" stroke-opacity="0.8"/>
+  <path d="M989 199 C1053 234 1120 269 1175 307" fill="none" stroke="#f078bc" stroke-width="2" stroke-opacity="0.75"/>
+  <path d="M942 205 L941 215 M941 226 L940 241 M940 257 L939 279 M939 300 L939 320" stroke="#b8b3db" stroke-width="3" stroke-linecap="round"/>
+  <path d="M1079 201 Q1095 137 1092 101 M1092 102 Q1064 78 1040 89 M1092 102 Q1065 97 1051 122 M1092 102 Q1118 77 1142 88 M1092 102 Q1125 103 1136 128 M1092 102 Q1094 73 1109 66" fill="none" stroke="#081527" stroke-width="7" stroke-linecap="round"/>
+  <g fill="#081426" stroke="#8bdce9" stroke-width="1.6">
+    <path d="M1008 267 L1016 251 Q1021 245 1030 244 H1065 Q1074 245 1080 252 L1088 267 L1093 271 V287 H1003 V273Z"/>
+    <path d="M1020 253 H1074 L1082 265 H1015Z" fill="#293553" stroke="none"/>
+    <path d="M1011 277 H1028 M1067 277 H1084" fill="none" stroke="#ff8a9a" stroke-width="3"/>
+    <path d="M1010 286 V294 M1085 286 V294" stroke="#050c19" stroke-width="8"/>
+  </g>
+  <g fill="#10192c" stroke="#b391cf" stroke-width="1">
+    <path d="M883 227 L888 218 H911 L918 227 V238 H881 V229Z"/>
+    <path d="M889 222 H909 L913 227 H886Z" fill="#48516d" stroke="none"/>
+  </g>
+  <g transform="translate(714 54)">
+    <rect width="106" height="105" rx="18" fill="#0c1a30" stroke="#61dce8" stroke-opacity="0.3"/>
+    <path d="M23 29 H83 M23 52 H83 M23 75 H83" stroke="#556484" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="39" cy="29" r="6" fill="#72e5ee"/>
+    <circle cx="67" cy="52" r="6" fill="#ff8e9d"/>
+    <circle cx="51" cy="75" r="6" fill="#ae8df4"/>
+  </g>
+  <g font-family="sans-serif">
+    <text x="64" y="127" font-size="94" font-weight="700" letter-spacing="-2" fill="#f0f5ff">LEONIDA QoL</text>
+    <text x="68" y="190" font-size="44" font-weight="500" fill="#b9d4ed">Your pace. Your rules.</text>
+  </g>
+  <path d="M68 222 H134" stroke="#73e5ec" stroke-width="4" stroke-linecap="round"/>
+  <path d="M147 222 H187" stroke="#f184b9" stroke-width="4" stroke-linecap="round"/>
+  <path d="M200 222 H218" stroke="#ac8df3" stroke-width="4" stroke-linecap="round"/>
+  <path d="M65 279 C240 260 415 282 612 258" fill="none" stroke="#6adbe5" stroke-opacity="0.12"/>
+  <rect x="0.5" y="0.5" width="1199" height="319" rx="19.5" fill="none" stroke="#8799bd" stroke-opacity="0.18"/>
+</svg>

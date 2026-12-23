@@ -1,3 +1,7 @@
+![Leonida QoL Toolkit — your pace, your rules, with original sunset highway and customization artwork](assets/banner.svg)
+
+![Experimental beta](assets/status-experimental.svg) [![Automated offline CI checks](assets/status-ci.svg)](https://github.com/ImPanick/leonida-qol-toolkit/actions) [![Live runner compatibility is unverified](assets/status-compatibility.svg)](docs/compatibility.md) [![Requires ViceHook 0.31.0 and ViceMenu](assets/status-hook.svg)](docs/native-handling.md)
+
 ## What is it?
 
 Shape GTA's driving and daily routines around the way you want to play.
@@ -25,14 +29,14 @@ testing pending.** The wider toolkit is in development.
 
 ## How to use it in the game?
 
-Open **ViceMenu → Plugins → Leonida QoL**. Stop safely as the driver, enable
+Press **F4**, then open **Plugins → Leonida QoL**. Stop safely as the driver, enable
 **Vehicle handling**, tune, then **Preview handling → Apply preview**. Enter selects;
-Left/Right adjusts. **Restore owned handling** returns the car's previous settings when safe.
+Up/Down moves, Left/Right adjusts, Backspace returns. **Restore owned handling** returns the car's previous settings when safe.
 The beta's game controls cover handling.
 
 ## How to install it?
 
-With **ViceHook 0.31.0** and ViceMenu installed, download the beta build from a
-passing [Actions run](https://github.com/ImPanick/leonida-qol-toolkit/actions), or
-[build from source](docs/native-handling.md). Copy `LeonidaQoL.asi` into `mods`, then reload plugins.
-To uninstall, restore your tuning, close the game and remove that file. Keep `LeonidaQoL.ini` for your settings.
+**No public binary release yet.** [CI beta builds](https://github.com/ImPanick/leonida-qol-toolkit/actions)
+require GitHub sign-in and are retained for 30 days; you can also [build from source](docs/native-handling.md).
+With **ViceHook 0.31.0** and ViceMenu installed, put `LeonidaQoL.asi` in your layer's `mods/` folder, beside `ViceHook.dll` and `ViceMenu.asi`. Start the game or press **Insert** to reload plugins.
+To uninstall, restore your tuning, close the game and remove `mods/LeonidaQoL.asi`. Keep `mods/LeonidaQoL.ini` for your settings. [Install paths and source build](docs/native-handling.md).
