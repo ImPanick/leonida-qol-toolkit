@@ -32,7 +32,7 @@ The beta's game controls cover handling.
 
 ## How to install it?
 
-With **ViceHook 0.31.0** and ViceMenu installed, download the native beta artifact from a
+With **ViceHook 0.31.0** and ViceMenu installed, download the beta build from a
 passing [Actions run](https://github.com/ImPanick/leonida-qol-toolkit/actions), or
 [build from source](docs/native-handling.md). Copy `LeonidaQoL.asi` into `mods`, then reload plugins.
 To uninstall, restore your tuning, close the game and remove that file. Keep `LeonidaQoL.ini` for your settings.
