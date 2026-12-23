@@ -22,7 +22,7 @@ constexpr std::uint32_t VH_HANDLING_MASS=1,VH_HANDLING_STEERING_LOCK=2,VH_HANDLI
 constexpr std::uint32_t VH_HANDLING_GEAR_RATIO(int n){return 100+static_cast<std::uint32_t>(n);}
 constexpr int VH_NOTICE_TIP=4;
 struct FixtureStop {};
-std::filesystem::path fixture_settings_path();
+std::filesystem::path fixture_hook_path();
 std::uint32_t getHookVersion();std::uint32_t getGameVersion();bool gameStoryKnown();int getHookFeature(const char*);BOOL nativeExists(std::uint64_t);
 BOOL getFlowState(VhFlow*);int autosaveRunning();BOOL vehicleHandlingGet(Vehicle,std::uint32_t,float*);BOOL vehicleHandlingSet(Vehicle,std::uint32_t,float);
 BOOL gameFieldGet(Entity,const char*,double*);int entityOwnerGet(Entity,char*,int);BOOL entityOwnerSet(Entity,const char*);

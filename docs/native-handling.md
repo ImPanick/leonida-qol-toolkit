@@ -4,6 +4,18 @@ Targets public ViceHook **0.31.0**, pinned at `d6e64257c222e4eeddc9bcbf4688bb62f
 The original native plugin uses supported per-vehicle handling and menu APIs;
 no game assets, engine layouts, SDK implementation or runtime binary are bundled.
 
+## Install
+
+There is no public binary release yet. A successful [CI run](https://github.com/ImPanick/leonida-qol-toolkit/actions)
+has a `leonida-qol-native-beta-<commit>` artifact, available to signed-in GitHub users
+for 30 days. Extract it, or build from source below. Put `LeonidaQoL.asi` beside
+`ViceHook.dll` and `ViceMenu.asi` in the layer's mods folder, not the game directory.
+For VIctory the documented path is `%LOCALAPPDATA%\victory\mods\LeonidaQoL.asi`;
+other layers use their own [documented mods folder](https://github.com/0x000NULL/vicehook/blob/d6e64257c222e4eeddc9bcbf4688bb62fdeec48a/docs/INSTALL.md).
+This is the SDK's loading layout; this project's live runner compatibility remains
+unverified. Start the game or press Insert to reload plugins. Restore tuning before
+each reload, update or uninstall.
+
 ## Controls and profiles
 
 Open **ViceMenu → Plugins → Leonida QoL**. Enable **Vehicle handling**, choose a
@@ -71,7 +83,9 @@ on plugin reload; that SDK-wide behavior is not a toolkit ownership guarantee.
 
 ## Settings and lifecycle
 
-`LeonidaQoL.ini` is beside the plugin. Strict schema 1 rejects unknown keys,
+`LeonidaQoL.ini` is beside the loaded `ViceHook.dll`, in the stable mods folder;
+the plugin's temporary reload copy is never the settings location. Missing or
+invalid hook paths refuse initialization. Strict schema 1 rejects unknown keys,
 versions and bounds without overwriting the file. Menu saves use a temporary file
 and atomic replacement, refusing externally changed settings until **Reload
 settings** adopts them. Deactivation still works when settings cannot be saved.
@@ -83,6 +97,11 @@ from Python JSON workspaces and the legacy Lua store. Update only the plugin wit
 keeping settings. Uninstall after restoring, with the game closed: remove
 `LeonidaQoL.asi`, retaining INI/exports if wanted. Native save files are never opened
 by the toolkit; engine autosave behavior with active tuning is unverified.
+
+Older experimental builds derived settings from their temporary loaded plugin path.
+If you used one, preserve an existing `LeonidaQoL.ini` or export yourself and copy it
+to the stable mods folder with the game closed. No temporary directories are scanned,
+and no automatic migration or overwrite is performed.
 
 ## Build and evidence
 

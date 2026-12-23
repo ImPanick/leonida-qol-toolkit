@@ -168,13 +168,20 @@ App* App::instance=nullptr;
 std::unique_ptr<App> app;
 void on_event(const char* name,const char*,void*) {if(app)app->event(name);}
 void unload() {if(app){app->handling.unload();app.reset();}}
+fs::path settings_beside_hook(const fs::path& hook_path) {
+    if(!hook_path.is_absolute()||hook_path.filename().empty())throw std::runtime_error("Stable hook path unavailable");
+    return hook_path.parent_path()/"LeonidaQoL.ini";
+}
 fs::path config_path() {
 #ifdef LEONIDA_SDK_FIXTURE
-    return fixture_settings_path();
+    return settings_beside_hook(fixture_hook_path());
 #else
-    std::array<wchar_t,32768> path{};auto count=GetModuleFileNameW(module_handle,path.data(),static_cast<DWORD>(path.size()));
-    if(count==0||count>=path.size())throw std::runtime_error("Own module path unavailable");
-    fs::path output(path.data());output.replace_extension(L".ini");return output;
+    // ViceHook shadow-copies plugins for reload; their loaded path is temporary.
+    auto hook=GetModuleHandleW(L"ViceHook.dll");
+    if(!hook)throw std::runtime_error("Loaded hook unavailable");
+    std::array<wchar_t,32768> path{};auto count=GetModuleFileNameW(hook,path.data(),static_cast<DWORD>(path.size()));
+    if(count==0||count>=path.size())throw std::runtime_error("Stable hook path unavailable");
+    return settings_beside_hook(fs::path(path.data()));
 #endif
 }
 void script_main() {
