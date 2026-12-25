@@ -6,7 +6,7 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
-from scripts.check_public import validate_paths
+from scripts.check_public import ASSETS, validate_paths, validate_svg
 from tests.support import Case
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
@@ -16,6 +16,30 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class CIAuditTests(Case):
+    def test_only_reviewed_self_contained_svg_assets_are_public(self):
+        validate_paths(sorted(ASSETS))
+        for path in ("assets/private.svg", "assets/banner.png", "assets/.development/notes.svg"):
+            with self.assertRaises(ValueError):
+                validate_paths([path])
+        for name in ASSETS:
+            if (ROOT / name).is_file():
+                validate_svg(name, (ROOT / name).read_bytes())
+        valid = b'<svg xmlns="http://www.w3.org/2000/svg"><rect fill="url(#local)"/></svg>'
+        validate_svg("assets/banner.svg", valid)
+        bad = (
+            b'<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"/>',
+            b'<svg xmlns="http://www.w3.org/2000/svg"><script/></svg>',
+            b'<svg xmlns="http://www.w3.org/2000/svg"><image href="data:image/png;base64,AAAA"/></svg>',
+            b'<svg xmlns="http://www.w3.org/2000/svg"><rect fill="url(https://example.invalid/x)"/></svg>',
+            b'<!DOCTYPE svg><svg xmlns="http://www.w3.org/2000/svg"/>',
+            b'<svg xmlns="http://www.w3.org/2000/svg"><text>PRIVATE DEVELOPMENT DOCUMENT</text></svg>',
+            valid.decode().encode("utf-16"),
+        )
+        for content in bad:
+            for validator in (validate_svg, audit_content):
+                with self.assertRaises(ValueError):
+                    validator("assets/banner.svg", content)
+
     def test_only_reviewed_workflow_path_is_allowed(self):
         validate_paths([".github/workflows/ci.yml"])
         for path in (".github/workflows/unreviewed.yml", ".github/private.json", "docs/unknown.yml"):

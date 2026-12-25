@@ -16,6 +16,8 @@ import sys
 import tarfile
 import zipfile
 
+from distribution_policy import verify_wheel, verify_lua, zip_entries
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -29,7 +31,7 @@ def run(*arguments: str, cwd: Path) -> str:
     return result.stdout
 
 
-def build_wheel(source: Path, destination: Path) -> Path:
+def build_wheel(source: Path, destination: Path, *, current: bool = True) -> Path:
     destination.mkdir()
     run(sys.executable, "-m", "pip", "wheel", "--no-index", "--no-build-isolation", "--no-deps", "--no-cache-dir",
         "--wheel-dir", str(destination), str(source), cwd=destination.parent)
@@ -42,6 +44,8 @@ def build_wheel(source: Path, destination: Path) -> Path:
                 raise RuntimeError("Private/generated path in wheel.")
             if not name.startswith(("leonida_qol/", "leonida_qol_toolkit-")) or name.endswith((".sqlite3", ".zip", ".log")):
                 raise RuntimeError("Unexpected wheel content.")
+    if current:
+        verify_wheel(zip_entries(wheels[0]))
     return wheels[0]
 
 
@@ -73,7 +77,7 @@ def verify(work: Path, baseline_ref: str | None) -> dict[str, object]:
     baseline = None
     if baseline_ref is not None:
         old_source = extract_baseline(baseline_ref, work / "baseline-source")
-        baseline = build_wheel(old_source, work / "baseline-wheel")
+        baseline = build_wheel(old_source, work / "baseline-wheel", current=False)
     environment = work / "venv"
     run(sys.executable, "-m", "venv", "--system-site-packages", str(environment), cwd=work)
     binary = environment / ("Scripts" if os.name == "nt" else "bin")
@@ -121,13 +125,14 @@ def verify(work: Path, baseline_ref: str | None) -> dict[str, object]:
     run(sys.executable, "scripts/package_vicehook.py", "--output", str(game_zip), cwd=extracted)
     with zipfile.ZipFile(game_zip) as archive:
         expected = {"scripts/leonida_qol/" + name for name in
-                    ("main.lua", "config.lua", "bindings.lua", "parking.lua", "manifest.ini", "LICENSE")}
+                    ("main.lua", "config.lua", "bindings.lua", "parking.lua", "session.lua", "manifest.ini", "LICENSE", "NOTICE.md", "CC-BY-4.0.txt")}
         if set(archive.namelist()) != expected:
             raise RuntimeError("Unexpected game add-on distribution member.")
         for name in sorted(expected):
             target = work / "game-extracted" / name
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(archive.read(name))
+    verify_lua(zip_entries(game_zip))
     run(sys.executable, "scripts/test_vicehook.py", "--mod-root",
         str(work / "game-extracted/scripts/leonida_qol"), cwd=extracted)
     return {"success": True, "wheel": current.name, "baseline_upgrade_checked": baseline is not None,

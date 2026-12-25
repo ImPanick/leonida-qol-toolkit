@@ -20,7 +20,7 @@ class App {
     fs::path settings_path;
     std::optional<std::string> expected;
     bool config_error=false;
-    int status_page=0,status_item=-1,divergence_item=-1;
+    int status_page=0,status_item=-1,divergence_item=-1,authorization_item=-1;
     std::vector<std::unique_ptr<Control>> controls;
     std::vector<Command> queue;
     std::uint64_t last_poll=0;
@@ -92,6 +92,7 @@ class App {
         }
         if(status_item>=0)menuItemSet(status_page,status_item,static_cast<int>(handling.status()));
         if(divergence_item>=0)menuItemSet(status_page,divergence_item,config.divergence().empty()?0:1);
+        if(authorization_item>=0)menuItemSet(status_page,authorization_item,host.supported()?1:0);
     }
     void edit(const Control& c,int value) {
         Config next=config;bool safety_off=false;
@@ -130,6 +131,7 @@ public:
     ~App(){instance=nullptr;}
     void menus() {
         status_page=menuPageAdd(module_handle,"Leonida QoL");if(status_page<=0)throw std::runtime_error("Menu unavailable");
+        authorization_item=item(status_page,VH_ITEM_CHOICE,"Host offline authorization",0,0,1,1,"Unavailable: settings only\nVerified host session");
         control(status_page,VH_ITEM_CHOICE,"Starting point",Edit::Starting,0,static_cast<int>(config.starting),0,3,1,"Original\nBalanced\nFree Roam\nCustom");
         control(status_page,VH_ITEM_TOGGLE,"Vehicle handling",Edit::Master,0,config.enabled);
         control(status_page,VH_ITEM_CHOICE,"Handling profile",Edit::Profile,0,static_cast<int>(config.selected_profile()),0,4,1,"Stock\nClassic / Arcade\nBalanced\nRealistic\nCustom");
@@ -151,7 +153,7 @@ public:
         synchronize();
     }
     void tick() {
-        host.sample_frame();
+        if(host.sample_frame()) {handling.invalidate();if(handling.active())handling.request_restore();}
         if(!queue.empty()) {auto command=queue.front();queue.erase(queue.begin());try{execute(command);}catch(...){host.notice("Operation refused; existing settings and unrelated state preserved");}synchronize();}
         auto now=GetTickCount64();if(now-last_poll>=250){handling.tick(config);last_poll=now;synchronize();}
     }

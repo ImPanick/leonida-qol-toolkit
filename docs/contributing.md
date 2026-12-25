@@ -1,5 +1,11 @@
 # Contribution and public source export
 
+The [permanent release policy](RELEASE_POLICY.md) governs provenance, external
+SDK licensing, offline authorization and every source/binary package. Keep the
+gameplay vision and modular architecture while gating only operations without a
+documented safe host contract. Review the root [NOTICE](../NOTICE.md) before
+contributing API-derived material or changing dependencies.
+
 Keep original code, tests and user/compatibility documentation in the public
 tree. Use synthetic fixtures. Do not commit game assets, extracted data, leaked
 code, native saves, runtime logs, databases, credentials, archives or private

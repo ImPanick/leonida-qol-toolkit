@@ -9,7 +9,8 @@ import subprocess
 import tarfile
 import zipfile
 
-from check_public import validate_paths
+from check_public import validate_paths, validate_svg
+from distribution_policy import verify_source
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -42,9 +43,12 @@ def build(output: Path) -> str:
             content = handle.read()
             if member.name.endswith(".md") and b"PRIVATE DEVELOPMENT DOCUMENT" in content:
                 raise ValueError(f"Private document content: {member.name}")
+            if member.name.endswith(".svg"):
+                validate_svg(member.name, content)
             files[member.name] = (content, member.mode)
     if set(files) != set(paths):
         raise ValueError("Archive membership differs from reviewed public tree.")
+    verify_source({name: content for name, (content, _) in files.items()})
     output.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(output, "x", compression=zipfile.ZIP_DEFLATED) as result:
         for name, (content, mode) in sorted(files.items()):

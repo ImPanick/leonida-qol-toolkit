@@ -6,8 +6,13 @@ import hashlib
 from pathlib import Path
 import zipfile
 
+if __package__:
+    from .distribution_policy import LUA_FILES, verify_lua
+else:
+    from distribution_policy import LUA_FILES, verify_lua
+
 ROOT = Path(__file__).resolve().parents[1]
-FILES = ("bindings.lua", "config.lua", "main.lua", "parking.lua", "manifest.ini")
+FILES = LUA_FILES
 
 
 def package(output: Path) -> str:
@@ -16,6 +21,8 @@ def package(output: Path) -> str:
         raise ValueError("Choose a fresh ZIP outside the repository.")
     entries = {f"scripts/leonida_qol/{name}": ROOT / "game/vicehook/leonida_qol" / name for name in FILES}
     entries["scripts/leonida_qol/LICENSE"] = ROOT / "LICENSE"
+    entries["scripts/leonida_qol/NOTICE.md"] = ROOT / "NOTICE.md"
+    entries["scripts/leonida_qol/CC-BY-4.0.txt"] = ROOT / "docs/licenses/CC-BY-4.0.txt"
     content = {}
     for name, path in entries.items():
         if path.is_symlink() or not path.is_file() or path.stat().st_size > 131_072:
@@ -25,6 +32,7 @@ def package(output: Path) -> str:
         if b"PRIVATE DEVELOPMENT DOCUMENT" in data:
             raise ValueError("Private content in adapter source.")
         content[name] = data
+    verify_lua(content)
     manifest = content["scripts/leonida_qol/manifest.ini"].decode()
     if "author = ImPanick\n" not in manifest or "min_vicehook = 0.16.0\n" not in manifest:
         raise ValueError("Adapter attribution/SDK pin changed.")

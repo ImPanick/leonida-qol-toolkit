@@ -1,8 +1,9 @@
 # Compatibility and limits
 
-Portable code targets Python 3.11+ with the standard library. Linux/Python 3.12.14
-was exercised. Other Python versions, Windows/macOS and an external static type
-checker were not run. No runtime dependency or unknown test runner is required.
+Portable code targets Python 3.11+ with the standard library. Local Linux/Python
+3.12 and CI Python 3.11/3.12/3.13 are exercised. Other Python versions, Windows/macOS
+runtime execution and an external static type checker were not run. No runtime
+dependency or unknown test runner is required.
 
 The Python core's included runtime is synthetic; its identifiers, vehicle classes
 and setting units have no game meaning. Unsupported/absent hosts refuse. The
@@ -11,6 +12,11 @@ the documented story build timestamp 1794606036, with synchronous SDK get/set,
 cooperative entity metadata ownership and readback checks. Its measured mass bands
 are independent from the Python reference's abstract vehicle classes. The older
 Lua 0.16 add-on is a separate legacy artifact.
+Both production SDK adapters now gate gameplay reads/effects because neither
+pinned public contract reports a trusted offline story session and epoch. Known
+builds/flow or user confirmation do not supply that proof. Settings remain usable;
+the full guarded handling/Lua implementations remain for a legitimate future
+binding. No production gameplay compatibility is asserted.
 Actual game/menu behavior, save compatibility, performance, crash recovery and
 other-mod coexistence have not been verified in a live runtime.
 

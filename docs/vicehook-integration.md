@@ -1,5 +1,10 @@
 # Legacy Lua integration: developer evidence and compatibility
 
+Production world reads/draws/markers are gated: the documented 0.16.0 host has no
+offline-session authority. The default provider stays unknown. Settings and the
+full legacy implementation remain; only the authored harness injects authority
+for the evidence below. No player confirmation or store value enables gameplay.
+
 This page records the separate 0.16 Lua display/bookmark adapter. The primary
 gameplay increment is now the [0.31 native handling adapter](native-handling.md);
 see [current exact SDK coverage](sdk-coverage.md) for the wider vision.

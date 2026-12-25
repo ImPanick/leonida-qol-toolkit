@@ -16,18 +16,23 @@ local function clean_records(data)
   return out
 end
 local function same(a,b) return a.ped == b.ped and a.car == b.car end
-function M.new(vh,bindings,config)
-  local self = { markers={}, stationary=nil, blocks={}, uncertain=false }
+function M.new(vh,bindings,config,session)
+  local self = { markers={}, stationary=nil, blocks={}, uncertain=false,marker_epoch=nil }
   local loaded,data = pcall(vh.store.get,"parking_v1")
   self.places = loaded and clean_records(data) or nil
   if self.places == nil then self.error = "Unsupported parking data; preserved"; self.places = {} end
   function self:hide()
+    if not session:allowed() or (self.marker_epoch and self.marker_epoch~=session.epoch) then return end
     for i,id in pairs(self.markers) do
+      if not session:allowed() then return end
       local removed=pcall(vh.marker_remove,id)
       if removed then self.markers[i]=nil else self.uncertain=true end
     end
+    if next(self.markers)==nil then self.marker_epoch=nil end
   end
   function self:poll()
+    if not session:allowed() then self.stationary=nil;return end
+    if self.marker_epoch and self.marker_epoch~=session.epoch then self.stationary=nil;return end
     local settings = config:effective()
     if not settings.parking or self.error or self.uncertain or next(self.blocks) then self.stationary=nil; self:hide(); return end
     if not bindings:map_context() then self.stationary=nil; self:hide(); return end
@@ -38,6 +43,8 @@ function M.new(vh,bindings,config)
     end
     for i,place in ipairs(self.places) do
       if not self.markers[i] then
+        if not session:allowed() then self.stationary=nil;return end
+        self.marker_epoch=session.epoch
         local ok,id = pcall(vh.marker_add,place,"friendly")
         if not ok then self.uncertain=true; self:hide(); return end
         if id ~= nil then self.markers[i]=id
@@ -46,6 +53,8 @@ function M.new(vh,bindings,config)
     end
   end
   function self:remember()
+    if not session:allowed() then return false,"Host offline authorization unavailable" end
+    if self.marker_epoch and self.marker_epoch~=session.epoch then return false,"Old-session cleanup pending; reload before capturing new places" end
     local settings = config:effective()
     if not settings.parking then return false,"Enable parking places first" end
     if self.error or self.uncertain then return false,self.error or "Parking operation requires reload/reconciliation" end
@@ -61,10 +70,14 @@ function M.new(vh,bindings,config)
       if d <= 1 then return true,"Parking place already remembered" end
     end
     if #self.places >= settings.marker_limit then return false,"Parking-place limit reached; forget places explicitly" end
+    if not session:allowed() then return false,"Host offline authorization lost" end
+    self.marker_epoch=session.epoch
     local ok,id = pcall(vh.marker_add,at,"friendly")
     if not ok then self.uncertain=true; return false,"Marker outcome unknown; reload before trying again" end
     if id == nil then return false,"Marker unavailable" end
     local next = {}; for i,p in ipairs(self.places) do next[i]=p end; next[#next+1]=at
+    self.markers[#next]=id
+    if not session:allowed() then return false,"Session changed; owned marker cleanup deferred" end
     local saved = pcall(vh.store.set,"parking_v1",{schema=1,places=next})
     if not saved then
       -- Retain the ID even if cleanup throws, so unload can retry this owned resource.

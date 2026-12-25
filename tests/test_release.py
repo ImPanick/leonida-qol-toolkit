@@ -25,7 +25,7 @@ class ReleaseTests(Case):
 
     def prepare_repository(self, directory):
         subprocess.run(["git", "init", "-q", "-b", "main"], cwd=directory, check=True)
-        for name in (".gitignore", ".gitattributes", "README.md", "scripts/check_public.py", "scripts/build_source.py", ".githooks/pre-commit"):
+        for name in (".gitignore", ".gitattributes", "README.md", "LICENSE", "NOTICE.md", "scripts/check_public.py", "scripts/distribution_policy.py", "scripts/build_source.py", ".githooks/pre-commit"):
             target = directory / name
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / name, target)
