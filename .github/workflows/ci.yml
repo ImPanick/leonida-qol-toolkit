@@ -33,6 +33,8 @@ jobs:
           python-version: ${{ matrix.python }}
       - name: Audit public tree and history
         run: python scripts/audit_public.py --history --attribution
+      - name: Verify approved license inventory
+        run: python -c "from scripts.distribution_policy import inventory; inventory()"
       - name: Install Lua 5.4 fixture interpreter
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends liblua5.4-0
       - name: Run deterministic offline tests
@@ -87,10 +89,8 @@ jobs:
         run: python scripts/test_native.py
       - name: Build x64 plugin against pinned public SDK declarations
         run: python scripts/build_native.py --fetch-sdk --sdk-dir "${{ runner.temp }}/vicehook-sdk" --output "${{ runner.temp }}/leonida-native/LeonidaQoL.asi"
-      - name: Include original MIT license
-        run: python -c "import shutil,os,pathlib; shutil.copyfile('LICENSE',pathlib.Path(os.environ['RUNNER_TEMP'])/'leonida-native/LICENSE')"
-      - name: Include build dependency notices
-        run: python -c "import shutil,os,pathlib; shutil.copyfile('docs/third-party.md',pathlib.Path(os.environ['RUNNER_TEMP'])/'leonida-native/THIRD_PARTY.md')"
+      - name: Audit compiled beta allowlist, notices, manifest and static PE imports
+        run: python scripts/audit_distribution.py native-dir "${{ runner.temp }}/leonida-native"
       - name: Retain experimental compiled adapter
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

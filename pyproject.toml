@@ -20,6 +20,7 @@ include = ["leonida_qol*"]
 
 [tool.setuptools]
 include-package-data = false
+license-files = ["LICENSE", "NOTICE.md"]
 
 [tool.setuptools.package-data]
 leonida_qol = ["py.typed"]

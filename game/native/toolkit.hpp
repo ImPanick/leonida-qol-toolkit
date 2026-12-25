@@ -129,12 +129,21 @@ inline Config import_config(const std::string& text) {
     return c;
 }
 
+// Host integration contract, not a ViceHook export or a user setting.
+enum class SessionMode { Unknown,OfflineStory,Online,Transition,CapabilityLost };
+struct SessionAuthorization {
+    SessionMode mode=SessionMode::Unknown;
+    bool host_reported=false;
+    std::uint64_t epoch=0;
+    bool authorizes() const {return host_reported&&mode==SessionMode::OfflineStory&&epoch!=0;}
+};
 struct Context {
     EntityId player,vehicle;
     std::uint64_t model=0;
     bool known_story=false,safe=false,parked=false,road_car=false;
     int game_ms=0;
-    bool same(const Context& o) const {return player==o.player&&vehicle==o.vehicle&&model==o.model;}
+    std::uint64_t session_epoch=0;
+    bool same(const Context& o) const {return player==o.player&&vehicle==o.vehicle&&model==o.model&&session_epoch==o.session_epoch;}
     bool usable() const {return known_story&&safe&&parked&&road_car&&player.valid()&&vehicle.valid()&&model!=0;}
     bool driving_compatible() const {return known_story&&safe&&road_car&&player.valid()&&vehicle.valid()&&model!=0;}
 };
@@ -288,7 +297,7 @@ public:
     void unload() {
         if(identity) restore();
         // A reload cannot wait or change a different/unsafe car. SDK reset behavior is a separate limitation.
-        if(identity) {host.notice("Reload before owned handling was restored; SDK reload cleanup remains required");host.release(identity->vehicle);}
+        if(identity) host.notice("Reload before owned handling was restored; no cleanup in an unauthorized or different session");
     }
 };
 } // namespace leonida

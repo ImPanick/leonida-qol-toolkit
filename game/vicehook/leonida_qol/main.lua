@@ -2,18 +2,18 @@
 local function available(name) return type(vh[name]) == "function" end
 local version_ok,version = pcall(vh.version)
 if not version_ok or version ~= "0.16.0" or vh.api ~= 2 then
-  if available("notify") then vh.notify("Leonida QoL requires ViceHook 0.16.0 / Lua API 2") end
   return { supported=false }
 end
 for _,name in ipairs({"page","native","native_id","on_frame","on_unload","game_time"}) do
   if not available(name) then return {supported=false} end
 end
 if type(vh.store) ~= "table" or type(vh.store.get) ~= "function" or type(vh.store.set) ~= "function" then return {supported=false} end
-local Config,Bindings,Parking = require("config"),require("bindings"),require("parking")
+local Config,Bindings,Parking,Session = require("config"),require("bindings"),require("parking"),require("session")
+local session=Session.new()
 local config_ok,config = pcall(Config.load,vh)
 local page = vh.page("Leonida QoL")
 if not config_ok or config == nil then page:info("Settings unavailable; data preserved"); return {supported=false} end
-local bindings = Bindings.new(vh)
+local bindings = Bindings.new(vh,session)
 local capabilities = {
   clock = type(vh.draw)=="table" and type(vh.draw.text)=="function",
   speed = type(vh.draw)=="table" and type(vh.draw.text)=="function",
@@ -21,10 +21,10 @@ local capabilities = {
   atm=false, rest=false, outfits=false, handling=false, decay=false,
 }
 -- No unsupported native writes are substituted for missing atomic/safety contracts.
-local parking = capabilities.parking and Parking.new(vh,bindings,config) or nil
+local parking = capabilities.parking and Parking.new(vh,bindings,config,session) or nil
 local app = {supported=true, config=config, capabilities=capabilities, parking=parking, dirty=true,
-             menu_open=false, last_poll=nil, clock_text=nil, speed_text=nil, closed=false}
-local function notify(text) if available("notify") then vh.notify(text) end end
+             menu_open=false, last_poll=nil, clock_text=nil, speed_text=nil, closed=false,session=session}
+local function notify(text) app.last_status=text;if available("notify") and session:allowed() then vh.notify(text) end end
 local function change(fn)
   local ok,result,message = pcall(fn)
   if not ok then notify("Settings were not saved; existing values preserved")
@@ -70,6 +70,7 @@ local function rebuild()
   end
   local changed=config:divergence()
   page:info(#changed==0 and "Selected starting point" or ("Custom settings: "..table.concat(changed,", ")))
+  page:info(session:allowed() and "Host-authorized offline story session" or "Host offline authorization unavailable: settings only")
   app.dirty=false
 end
 local function poll(now)
@@ -91,15 +92,20 @@ local function poll(now)
 end
 vh.on_frame(function()
   if app.closed then return end
+  if session:refresh() then
+    app.clock_text,app.speed_text,app.last_poll=nil,nil,nil;app.dirty=true
+    if parking then parking:invalidate() end
+  end
   if app.dirty then rebuild() end
+  if not session:allowed() then return end
   local ok,now=pcall(vh.game_time)
   if not ok or math.type(now)~="integer" or now<0 then return end
   if not app.last_poll or now<app.last_poll or now-app.last_poll>=250 then poll(now) end
   local s=config:effective()
   if app.menu_open then return end
   local x,align=s.corner=="Right" and 0.98 or 0.02,s.corner=="Right" and 2 or 0
-  if s.clock and app.clock_text then vh.draw.text(app.clock_text,x,0.04,s.scale,0xFFFFFFFF,align,0) end
-  if s.speed and app.speed_text then vh.draw.text(app.speed_text,x,0.04+s.scale*1.4,s.scale,0xFFFFFFFF,align,0) end
+  if s.clock and app.clock_text and session:allowed() then vh.draw.text(app.clock_text,x,0.04,s.scale,0xFFFFFFFF,align,0) end
+  if s.speed and app.speed_text and session:allowed() then vh.draw.text(app.speed_text,x,0.04+s.scale*1.4,s.scale,0xFFFFFFFF,align,0) end
 end)
 if available("on") then
   vh.on("menu_opened",function() app.menu_open=true end)

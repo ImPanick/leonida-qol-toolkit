@@ -1,6 +1,7 @@
 -- Original strict SDK fixture: loads the actual packaged main.lua, no game runtime.
 local root = assert(arg[1], "mod root required")
 package.path = root .. "/?.lua;" .. package.path
+local Session=require("session")
 local count = 0
 local function check(value, message) assert(value, message or ("check failed at fixture line "..debug.getinfo(2,"l").currentline)); count=count+1 end
 local function copy(value)
@@ -12,7 +13,12 @@ local function fake(options)
   local f={ now=0, player=101, car=202, speed=0, dead=false, wanted=0, protected=false, combat=false,
     driver=101, stopped=true, hour=14, minute=7, flow={running=true,ticking=true,busy=false},
     saving=false, saved=copy(options.saved or {}), writes=0, calls={}, draws={}, markers={}, removed={},
-    frames={}, unloads={}, handlers={}, notifications={}, next_marker=1, missing={}, lookups=0 }
+    frames={}, unloads={}, handlers={}, notifications={}, next_marker=1, missing={}, lookups=0,effects=0,
+    authority=options.authority or {host_reported=true,mode="offline_story",epoch=1} }
+  local function effect()
+    assert(type(f.authority)=="table" and f.authority.host_reported==true and f.authority.mode=="offline_story" and f.authority.epoch>0,"No world call without trusted fixture authority")
+    f.effects=f.effects+1
+  end
   local arity={ ["PLAYER::PLAYER_PED_ID"]=0,["PED::GET_VEHICLE_PED_IS_USING"]=2,
     ["ENTITY::GET_ENTITY_SPEED"]=1,["ENTITY::GET_ENTITY_COORDS"]=2,["VEHICLE::GET_DRIVER_OF_VEHICLE"]=1,
     ["VEHICLE::IS_VEHICLE_STOPPED"]=1,["ENTITY::IS_ENTITY_DEAD"]=1,["ENTITY::IS_ENTITY_A_MISSION_ENTITY"]=1,
@@ -21,9 +27,11 @@ local function fake(options)
   local vh={api=2,version=function() return options.version or "0.16.0" end, store={}, draw={} }
   vh.native_id=function(name) f.lookups=f.lookups+1;return arity[name]~=nil and not f.missing[name] and 1 or nil end
   vh.native=function(name,...)
+    effect()
     assert(arity[name]~=nil,"Undocumented native: "..name)
     assert(select('#',...)==arity[name],"Wrong native arity: "..name)
     local p={...}; f.calls[#f.calls+1]=name
+    if f.revoke_native==name then f.authority.mode="transition" end
     if f.native_error==name then error("missing handler") end
     if name=="PLAYER::PLAYER_PED_ID" then return f.player end
     if name=="PED::GET_VEHICLE_PED_IS_USING" then assert(p[1]==f.player and p[2]==false);return f.car end
@@ -38,19 +46,21 @@ local function fake(options)
     if name=="CLOCK::GET_CLOCK_HOURS" then return f.hour end
     if name=="CLOCK::GET_CLOCK_MINUTES" then return f.minute end
   end
-  vh.game_time=function() return f.now end
-  vh.flow_state=function() return f.flow end
-  vh.autosave_running=function() return f.saving end
+  vh.game_time=function() effect();return f.now end
+  vh.flow_state=function() effect();return f.flow end
+  vh.autosave_running=function() effect();return f.saving end
   vh.store.get=function(key) if options.read_error==key then error("unavailable storage") end;return copy(f.saved[key]) end
   vh.store.set=function(key,value) if f.store_error then error("storage unavailable") end; f.saved[key]=copy(value);f.writes=f.writes+1 end
   vh.marker_add=function(at,style)
+    effect()
     assert(style=="friendly");if f.marker_nil then return nil end
     local id=f.next_marker;f.next_marker=id+1;f.markers[id]=copy(at)
+    if f.revoke_marker then f.authority.mode="transition" end
     if f.marker_error then error("response lost") end
     return id
   end
-  vh.marker_remove=function(id) if f.remove_error then error("cleanup unavailable") end;f.markers[id]=nil;f.removed[#f.removed+1]=id end
-  vh.draw.text=function(text,x,y,size,color,align,font) assert(type(text)=="string" and font==0);f.draws[#f.draws+1]=text end
+  vh.marker_remove=function(id) effect();if f.remove_error then error("cleanup unavailable") end;f.markers[id]=nil;f.removed[#f.removed+1]=id end
+  vh.draw.text=function(text,x,y,size,color,align,font) effect();assert(type(text)=="string" and font==0);f.draws[#f.draws+1]=text end
   vh.page=function(title)
     assert(title=="Leonida QoL")
     local page={items={}}
@@ -64,17 +74,55 @@ local function fake(options)
   vh.on_frame=function(fn) f.frames[#f.frames+1]=fn end
   vh.on_unload=function(fn) f.unloads[#f.unloads+1]=fn end
   vh.on=function(event,fn) f.handlers[event]=fn end
-  vh.notify=function(text) f.notifications[#f.notifications+1]=text end
+  vh.notify=function(text) effect();f.notifications[#f.notifications+1]=text end
   function f:frame(ms) self.now=ms or self.now;for _,fn in ipairs(self.frames) do fn() end end
   function f:event(name) if self.handlers[name] then self.handlers[name]() end end
   function f:unload() for _,fn in ipairs(self.unloads) do fn("reload") end;self.markers={} end -- SDK automatic owner cleanup
   _G.vh=vh
   for _,name in ipairs(options.absent or {}) do vh[name]=nil end
+  -- Dependency injection belongs to this authored harness, never to the SDK/config.
+  if not options.production_authority then
+    package.loaded.session={new=function()return Session.new(function()return f.authority end)end}
+  end
   f.api=vh; f.app=assert(loadfile(root.."/main.lua"))()
+  package.loaded.session=Session
   return f
 end
 local function enabled()
   local f=fake(); f.app.config:set("parking",true);f:frame(0);f:frame(5000);return f
+end
+
+do -- The actual production authority is unknown; config remains useful without world IO.
+  local f=fake({production_authority=true})
+  f.app.config:set("clock",true);f.app.config:set("parking",true);f:frame(0);f:frame(5000)
+  f.page.items["Remember this parking place"]();f:unload()
+  check(f.app.supported and f.writes==2 and f.effects==0 and #f.calls==0,"Production has no fabricated SDK/session authority or native reads")
+end
+do -- Explicit online/unknown/transition/revocation states stop every further host effect.
+  for _,change in ipairs({function(a)a.mode="online"end,function(a)a.mode="unknown"end,
+    function(a)a.mode="transition"end,function(a)a.mode="capability_lost"end,
+    function(a)a.host_reported=false end,function(a)a.epoch=0 end}) do
+    local f=enabled();check(f.app.parking:remember());f.app.config:set("clock",true);f:frame(5300)
+    change(f.authority);local before=f.effects;f:frame(5600)
+    f.page.items["Remember this parking place"]();f.page.items["Show vehicle speed"](true);f:unload()
+    check(f.effects==before and #f.removed==0,"No gameplay calls/draw/marker cleanup/HUD after authority loss")
+  end
+  local f=enabled();check(f.app.parking:remember());f.markers[999]={x=1,y=2,z=3}
+  f.authority.mode="transition";f:frame(5300);f.authority.mode="offline_story";f:frame(5600)
+  check(f.removed[1]==1 and f.markers[999]~=nil,"Owned cleanup resumes only in the same authorized session")
+  f=enabled();check(f.app.parking:remember());local next_marker=f.next_marker
+  f.authority.epoch=2;f:frame(5300)
+  check(#f.removed==0 and f.next_marker==next_marker and f.app.parking:remember()==false,"No stale-session marker cleanup or handle reuse")
+end
+do -- Authorization loss inside an already-started call never permits the next effect.
+  local f=fake();f.app.config:set("clock",true);f.revoke_native="CLOCK::GET_CLOCK_HOURS";f:frame(1)
+  check(#f.calls==1 and #f.draws==0 and not f.app.session:allowed(),"No next native or draw after mid-read loss")
+  f=enabled();f.revoke_marker=true;check(f.app.parking:remember()==false)
+  local before=f.effects;f:frame(5300)
+  check(f.effects==before and f.saved.parking_v1==nil and f.app.parking.markers[1]==1,"Mid-marker loss preserves undo without a second world effect")
+  f.authority.mode="offline_story";f.revoke_marker=false;f:frame(5600)
+  check(f.removed[1]==1 and f.markers[1]==nil,"Deferred owned marker cleanup after valid same-session return")
+  local session=Session.new(function()error("Host authority unavailable")end);session:refresh();check(not session:allowed())
 end
 
 do -- Default load makes no native calls and no user data writes.

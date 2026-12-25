@@ -24,7 +24,7 @@ class ViceHookDistributionTests(Case):
             package(a);package(b)
             self.assertEqual(a.read_bytes(), b.read_bytes())
             with zipfile.ZipFile(a) as archive:
-                self.assertEqual(set(archive.namelist()), {"scripts/leonida_qol/LICENSE", *("scripts/leonida_qol/"+name for name in FILES)})
+                self.assertEqual(set(archive.namelist()), {*("scripts/leonida_qol/"+name for name in ("LICENSE", "NOTICE.md", "CC-BY-4.0.txt")), *("scripts/leonida_qol/"+name for name in FILES)})
                 for name in FILES:
                     self.assertEqual(archive.read("scripts/leonida_qol/"+name), (ROOT/"game/vicehook/leonida_qol"/name).read_bytes())
             with self.assertRaises(ValueError):

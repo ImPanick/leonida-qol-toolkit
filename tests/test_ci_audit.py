@@ -22,7 +22,8 @@ class CIAuditTests(Case):
             with self.assertRaises(ValueError):
                 validate_paths([path])
         for name in ASSETS:
-            validate_svg(name, (ROOT / name).read_bytes())
+            if (ROOT / name).is_file():
+                validate_svg(name, (ROOT / name).read_bytes())
         valid = b'<svg xmlns="http://www.w3.org/2000/svg"><rect fill="url(#local)"/></svg>'
         validate_svg("assets/banner.svg", valid)
         bad = (

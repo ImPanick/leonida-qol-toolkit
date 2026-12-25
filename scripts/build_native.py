@@ -7,10 +7,14 @@ import json
 from pathlib import Path
 import re
 import shutil
-import struct
 import subprocess
 from tempfile import TemporaryDirectory
 from urllib.request import urlopen
+
+if __package__:
+    from .distribution_policy import inspect_pe, native_notices, native_manifest, verify_native, SDK_EXPORTS
+else:
+    from distribution_policy import inspect_pe, native_notices, native_manifest, verify_native, SDK_EXPORTS
 
 ROOT = Path(__file__).resolve().parents[1]
 SDK_VERSION = "0.31.0"
@@ -69,26 +73,21 @@ def prepare_sdk(directory: Path, *, fetch: bool) -> None:
 
 
 def check_pe(data: bytes) -> None:
-    if len(data) < 256 or data[:2] != b"MZ":
-        raise ValueError("Build output is not a Windows DLL.")
-    offset = struct.unpack_from("<I", data, 0x3C)[0]
-    if offset + 26 > len(data) or data[offset:offset+4] != b"PE\0\0":
-        raise ValueError("Invalid PE header.")
-    machine = struct.unpack_from("<H", data, offset+4)[0]
-    flags = struct.unpack_from("<H", data, offset+22)[0]
-    magic = struct.unpack_from("<H", data, offset+24)[0]
-    if machine != 0x8664 or not flags & 0x2000 or magic != 0x20B:
-        raise ValueError("Expected an x64 PE32+ DLL.")
+    inspect_pe(data)
 
 
 def build(sdk: Path, output: Path, *, fetch: bool = False) -> dict[str, object]:
     output = output.absolute()
-    if output.exists() or output.is_symlink() or output.suffix.lower() != ".asi" or output.parent.resolve().is_relative_to(ROOT):
-        raise ValueError("Choose a fresh .asi output outside the repository.")
+    if output.name != "LeonidaQoL.asi" or output.parent.exists() or output.parent.is_symlink() or output.parent.resolve().is_relative_to(ROOT):
+        raise ValueError("Choose LeonidaQoL.asi in a new package directory outside the repository.")
     commands = {name: shutil.which("x86_64-w64-mingw32-" + name) for name in ("g++", "dlltool", "objdump")}
     if not all(commands.values()):
         raise RuntimeError("MinGW-w64 x64 C++ compiler/binutils required (Ubuntu: g++-mingw-w64-x86-64-posix).")
     prepare_sdk(sdk, fetch=fetch)
+    compiler_version = subprocess.check_output([commands["g++"], "--version"], text=True, timeout=15).splitlines()[0]
+    declared = set(re.findall(r"^    (\w+)$", (ROOT / "game/native/ViceHook.def").read_text(), re.M))
+    if declared != SDK_EXPORTS:
+        raise ValueError("Review the exact SDK import definitions before building.")
     with TemporaryDirectory(prefix="leonida-native-build-") as temporary:
         work = Path(temporary)
         library = work / "vicehook-import.a"
@@ -101,23 +100,26 @@ def build(sdk: Path, output: Path, *, fetch: bool = False) -> dict[str, object]:
                         str(ROOT / "game/native/main.cpp"), str(library), "-o", str(binary)], check=True, timeout=180)
         data = binary.read_bytes()
         check_pe(data)
+        parsed_imports = inspect_pe(data)
         imports = subprocess.check_output([commands["objdump"], "-p", str(binary)], text=True, timeout=30)
         libraries = re.findall(r"DLL Name:\s*(\S+)", imports)
-        if "vicehook.dll" not in {name.lower() for name in libraries} or any(name.lower().startswith(("libstdc++", "libgcc", "libwinpthread")) for name in libraries):
-            raise ValueError("Unexpected runtime dependency in native build.")
-        output.parent.mkdir(parents=True, exist_ok=True)
-        license_output = output.with_suffix(".SDK-LICENSE.txt")
+        if {name.lower() for name in libraries} != set(parsed_imports):
+            raise ValueError("Independent PE import inspections differ.")
         license_data = canonical((sdk / "LICENSE").read_bytes())
-        if license_output.is_symlink() or (license_output.exists() and license_output.read_bytes() != license_data):
-            raise ValueError("Existing SDK notice preserved; choose a new output directory.")
-        if not license_output.exists():
-            with license_output.open("xb") as target:
-                target.write(license_data)
-        with output.open("xb") as target:
-            target.write(data)
+        entries = {"LeonidaQoL.asi": data, **native_notices(license_data)}
+        entries["package-manifest.json"] = native_manifest(entries)
+        verify_native(entries)
+        staging = work / "package";staging.mkdir()
+        for name, content in entries.items():
+            (staging / name).write_bytes(content)
+        output.parent.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(staging, output.parent)
     return {"output": str(output), "sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data),
             "sdk": SDK_VERSION, "sdk_commit": SDK_COMMIT, "architecture": "windows-x64", "imports": libraries,
-            "sdk_license": str(license_output), "live_game_verified": False}
+            "import_symbols": parsed_imports, "package_files": sorted(entries),
+            "compiler": compiler_version,
+            "sdk_license": str(output.with_suffix(".SDK-LICENSE.txt")), "live_game_verified": False,
+            "authorization_binding": "unavailable_in_pinned_sdk; gameplay gated"}
 
 
 if __name__ == "__main__":

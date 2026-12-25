@@ -7,11 +7,12 @@ import subprocess
 import sys
 import xml.etree.ElementTree as ET
 
-ROOT_FILES = {".gitignore", ".gitattributes", "README.md", "LICENSE", "pyproject.toml"}
+ROOT_FILES = {".gitignore", ".gitattributes", "README.md", "LICENSE", "NOTICE.md", "pyproject.toml"}
 ROOT_DIRS = {".githooks", ".github", "assets", "docs", "game", "leonida_qol", "scripts", "tests"}
 ASSETS = {"assets/banner.svg", "assets/status-experimental.svg", "assets/status-ci.svg", "assets/status-compatibility.svg", "assets/status-hook.svg"}
 FORBIDDEN_SUFFIXES = {".zip", ".sqlite3", ".log", ".pyc", ".pyo"}
 SOURCE_SUFFIXES = {".py", ".md", ".json", ".toml", ".typed", ".lua", ".cpp", ".hpp"}
+LEGAL_TEXTS = {"docs/licenses/" + name for name in ("CC-BY-4.0.txt", "GCC-RUNTIME-EXCEPTION-3.1.txt", "GPL-3.0.txt", "MINGW-W64-NOTICES.txt", "WINPTHREADS-NOTICES.txt", "VICEHOOK-SDK-MIT.txt")}
 
 
 def validate_paths(paths: list[str]) -> None:
@@ -28,7 +29,7 @@ def validate_paths(paths: list[str]) -> None:
             raise ValueError(f"Unreviewed public root file: {name}")
         if len(parts) > 1 and parts[0] not in ROOT_DIRS:
             raise ValueError(f"Unreviewed public directory: {name}")
-        if len(parts) > 1 and parts[0] not in {".githooks", ".github", "assets", "game"} and path.suffix not in SOURCE_SUFFIXES:
+        if len(parts) > 1 and parts[0] not in {".githooks", ".github", "assets", "game"} and path.suffix not in SOURCE_SUFFIXES and name not in LEGAL_TEXTS:
             raise ValueError(f"Unreviewed public file type: {name}")
         if parts[0] == ".githooks" and name != ".githooks/pre-commit":
             raise ValueError(f"Unreviewed hook: {name}")
@@ -37,7 +38,7 @@ def validate_paths(paths: list[str]) -> None:
         if parts[0] == "assets" and name not in ASSETS:
             raise ValueError(f"Unreviewed artwork: {name}")
         if parts[0] == "game":
-            lua = parts[:3] == ("game", "vicehook", "leonida_qol") and len(parts)==4 and path.name in {"main.lua","config.lua","bindings.lua","parking.lua","manifest.ini"}
+            lua = parts[:3] == ("game", "vicehook", "leonida_qol") and len(parts)==4 and path.name in {"main.lua","config.lua","bindings.lua","parking.lua","session.lua","manifest.ini"}
             native = parts[:2] == ("game", "native") and len(parts)==3 and path.name in {"main.cpp","sdk_bridge.hpp","toolkit.hpp","ViceHook.def"}
             if not (lua or native):
                 raise ValueError(f"Unreviewed game adapter file: {name}")

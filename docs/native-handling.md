@@ -4,6 +4,14 @@ Targets public ViceHook **0.31.0**, pinned at `d6e64257c222e4eeddc9bcbf4688bb62f
 The original native plugin uses supported per-vehicle handling and menu APIs;
 no game assets, engine layouts, SDK implementation or runtime binary are bundled.
 
+**Current production status: settings/menu beta; gameplay calls are gated.** The
+pinned SDK has no documented host report authorizing an offline story session.
+`gameStoryKnown` identifies a known program layout; build/flow signals do not prove
+offline mode. The production provider therefore returns unknown before any gameplay
+native, vehicle read/write, entity tag or HUD effect. No player confirmation or INI
+flag enables it. The original application/restore implementation below is retained
+and tested with a typed authority supplied only by the authored harness.
+
 ## Install
 
 There is no public binary release yet. A successful [CI run](https://github.com/ImPanick/leonida-qol-toolkit/actions)
@@ -110,22 +118,38 @@ Install a trusted MinGW-w64 x64 C++17 toolchain (Ubuntu:
 
 ```sh
 python3 scripts/test_native.py
-python3 scripts/build_native.py --fetch-sdk --sdk-dir /tmp/leonida-sdk --output /tmp/LeonidaQoL.asi
+python3 scripts/build_native.py --fetch-sdk --sdk-dir /tmp/leonida-sdk --output /tmp/leonida-native/LeonidaQoL.asi
+python3 scripts/audit_distribution.py native-dir /tmp/leonida-native
 ```
 
 The build fetches four public SDK headers and their MIT notice at the pinned commit, validates
 canonical SHA-256 hashes and every used native identifier, creates an import
 library from documented export names, and checks x64 PE32+ output and imports.
 No SDK DLL, game file or external runner is downloaded. Keep the generated
-`LeonidaQoL.SDK-LICENSE.txt` with redistributed binaries. Compiled toolchain runtime
+`NOTICE.md`, `LeonidaQoL.SDK-LICENSE.txt`, `CC-BY-4.0.txt` and the staged compiler
+runtime legal texts with redistributed binaries. Compiled toolchain runtime
 components retain their [upstream licenses/runtime exceptions](third-party.md);
 project source is MIT.
+
+The builder requires a new dedicated package directory and refuses an existing
+destination. Its exact 11-file package contains only this project's ASI, original
+MIT, scoped NOTICE, third-party summary, SDK MIT notice, five applicable legal
+texts and a hash/import manifest. A bounded PE32+ parser and independent objdump
+inspection check system/import provenance statically; the build never executes
+the plugin or downloads ViceHook's runtime. Source, Lua and wheel archives have
+separate allowlists and notice requirements.
 
 CI builds against the actual SDK declarations and retains a beta artifact. Tests
 compile the actual DLL entry point, script loop, SDK adapter and menu callbacks
 against an original strict fixture, plus independent policy contracts. This proves
 build/call paths, not live game behavior, driving feel, other-mod coexistence or
 reload/crash recovery. Python and legacy Lua results are separate evidence.
+Authorization fixtures include online, unknown, transition, unreported/invalid
+epochs, missing capability and mid-call revocation. Each SDK boundary rechecks;
+pending previews invalidate and owned cleanup waits for the same authorized session.
+A new epoch never releases an old entity tag or restores into reused handles.
+If unloading while unauthorized, cleanup remains deferred; no ownership mutation
+is attempted to imitate successful restoration. SDK-wide reload cleanup is separate.
 
 Authorized runtime acceptance needs repeatable stock/profile runs on the same
 closed course: braking distance, launch/gearing, steering/stability and mass-band

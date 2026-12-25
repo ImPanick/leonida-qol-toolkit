@@ -1,5 +1,10 @@
 # Implemented features and blocked candidates
 
+Production gameplay reads/effects are gated pending a supported host report of
+offline story mode and session epoch; neither pinned SDK exposes that authority.
+The complete handling/Lua implementations remain, with settings and portable
+workflows retained. See [the exact binding gap](sdk-coverage.md).
+
 See the [player-facing feature overview](feature-overview.md) for the full vision
 and clear SDK/portable/planned labels. This page describes the portable host's
 capability catalogue and its technical dependencies.

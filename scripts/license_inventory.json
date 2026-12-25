@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "project": "Original project code/art: MIT, copyright ImPanick",
+  "native_sdk": {
+    "version": "0.31.0",
+    "commit": "d6e64257c222e4eeddc9bcbf4688bb62fdeec48a",
+    "headers": [
+      "main.h",
+      "nativecaller.h",
+      "natives.h",
+      "types.h"
+    ],
+    "sdk_license_sha256": "60427ca4ff6796cbc6cb620ceeca02187f6f4e9db3e92bda7119c59fe9a84201",
+    "runtime_bundled": false
+  },
+  "legacy_lua": {
+    "sdk_version": "0.16.0",
+    "lua_api": 2,
+    "runtime_bundled": false
+  },
+  "texts": {
+    "docs/licenses/CC-BY-4.0.txt": {
+      "sha256": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411",
+      "source": "https://raw.githubusercontent.com/0x000NULL/vicehook/d6e64257c222e4eeddc9bcbf4688bb62fdeec48a/data/LICENSE-nativedb",
+      "license": "CC-BY-4.0",
+      "scope": "Selected NativeDB names/IDs and generated wrapper references"
+    },
+    "docs/licenses/GCC-RUNTIME-EXCEPTION-3.1.txt": {
+      "sha256": "9d6b43ce4d8de0c878bf16b54d8e7a10d9bd42b75178153e3af6a815bdc90f74",
+      "source": "https://raw.githubusercontent.com/gcc-mirror/gcc/releases/gcc-13.2.0/COPYING.RUNTIME",
+      "license": "GPL-3.0-or-later WITH GCC-exception-3.1",
+      "scope": "Eligible statically linked GCC/libstdc++ runtime components"
+    },
+    "docs/licenses/GPL-3.0.txt": {
+      "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+      "source": "https://raw.githubusercontent.com/gcc-mirror/gcc/releases/gcc-13.2.0/COPYING3",
+      "license": "GPL-3.0-or-later",
+      "scope": "GCC runtime legal text, together with Runtime Library Exception"
+    },
+    "docs/licenses/MINGW-W64-NOTICES.txt": {
+      "sha256": "e9b2dc02451ea29092a1f25fa0f3c07207ed421f1807dffb0c4e6dce69dee7bd",
+      "source": "https://raw.githubusercontent.com/mingw-w64/mingw-w64/v11.0.1/COPYING.MinGW-w64-runtime/COPYING.MinGW-w64-runtime.txt",
+      "license": "LicenseRef-MinGW-w64-runtime",
+      "scope": "MinGW-w64 runtime copyright and permission notices"
+    },
+    "docs/licenses/WINPTHREADS-NOTICES.txt": {
+      "sha256": "63263614cdd29f2f93cba85e992f041b31f9fc7b4033692f31269489a8a1b177",
+      "source": "https://raw.githubusercontent.com/mingw-w64/mingw-w64/v11.0.1/mingw-w64-libraries/winpthreads/COPYING",
+      "license": "MIT AND BSD-3-Clause",
+      "scope": "MinGW-w64 winpthreads runtime notices"
+    },
+    "docs/licenses/VICEHOOK-SDK-MIT.txt": {
+      "sha256": "60427ca4ff6796cbc6cb620ceeca02187f6f4e9db3e92bda7119c59fe9a84201",
+      "source": "https://raw.githubusercontent.com/0x000NULL/vicehook/d6e64257c222e4eeddc9bcbf4688bb62fdeec48a/LICENSE",
+      "license": "MIT",
+      "scope": "Applicable ViceHook-owned SDK header/inline code, independently of NativeDB data rights"
+    }
+  }
+}

@@ -5,12 +5,12 @@
 ## What is it?
 
 Shape GTA's driving and daily routines around the way you want to play.
-Leonida QoL is a modular offline story-mode toolkit. **Handling beta; in-game
-testing pending.** The wider toolkit is in development.
+Leonida QoL is a modular offline story-mode toolkit. **Settings beta; gameplay
+changes await a supported offline-session check.** In-game testing is pending.
 
 ## What does it do?
 
-- **Driving you can tune — beta.** Editable Stock, Classic/Arcade, Balanced,
+- **Driving you can tune — settings beta.** Editable Stock, Classic/Arcade, Balanced,
   Realistic and Custom profiles, with independent steering, braking, gearing and
   mass adjustments, plus restoration when safe.
 - **Presets that stay yours — beta.** Original, Balanced, Free Roam and Custom
@@ -29,14 +29,15 @@ testing pending.** The wider toolkit is in development.
 
 ## How to use it in the game?
 
-Press **F4**, then open **Plugins → Leonida QoL**. Stop safely as the driver, enable
-**Vehicle handling**, tune, then **Preview handling → Apply preview**. Enter selects;
-Up/Down moves, Left/Right adjusts, Backspace returns. **Restore owned handling** returns the car's previous settings when safe.
-The beta's game controls cover handling.
+Press **F4**, then open **Plugins → Leonida QoL** to edit profiles and individual
+values. Enter selects; Up/Down moves, Left/Right adjusts, Backspace returns.
+**Preview, Apply and Restore stay gated until the host can verify an offline story session.**
 
 ## How to install it?
 
 **No public binary release yet.** [CI beta builds](https://github.com/ImPanick/leonida-qol-toolkit/actions)
 require GitHub sign-in and are retained for 30 days; you can also [build from source](docs/native-handling.md).
 With **ViceHook 0.31.0** and ViceMenu installed, put `LeonidaQoL.asi` in your layer's `mods/` folder, beside `ViceHook.dll` and `ViceMenu.asi`. Start the game or press **Insert** to reload plugins.
-To uninstall, restore your tuning, close the game and remove `mods/LeonidaQoL.asi`. Keep `mods/LeonidaQoL.ini` for your settings. [Install paths and source build](docs/native-handling.md).
+To uninstall, close the game and remove `mods/LeonidaQoL.asi`. Keep `mods/LeonidaQoL.ini` for your settings. Restore an older beta's active tuning before updating. [Install paths and source build](docs/native-handling.md).
+
+> **Legal:** Independently developed, unofficial mod for authorized offline single-player use only. Original project code is [MIT-licensed](LICENSE). ViceHook is a separately installed prerequisite; no game files, proprietary assets, loaders or circumvention tools are distributed. Rockstar Games and Take-Two retain their respective rights; no affiliation or endorsement. See [NOTICE.md](NOTICE.md) for third-party attribution.

@@ -9,7 +9,8 @@ story rules and progression.
 The project has three distinct levels of implementation:
 
 - **SDK adapter implemented:** code connects the feature to the documented game
-  SDK. The current native beta covers handling and its configuration/menu.
+  SDK. The current beta exposes handling configuration/menu; gameplay application
+  is gated until a supported host can authorize an offline story session.
 - **Portable behavior implemented; awaiting binding:** the underlying behavior
   works in the offline core, but has no supported game connection or game control.
 - **Planned; not implemented:** a design goal, not a working feature.
@@ -17,6 +18,9 @@ The project has three distinct levels of implementation:
 The SDK adapter has build and host-fixture evidence. Live game behavior and
 interoperability still need validation; profile names describe starting points,
 not a measured simulation model.
+The pinned SDK has no trusted session-mode/epoch authority. That missing binding
+gates gameplay reads/effects, including the retained handling adapter; it does not
+remove the implementation or turn a player checkbox into authorization.
 
 ## Choose how you play
 
@@ -30,14 +34,14 @@ module into a game feature.
 **Stock, Classic/Arcade, Balanced, Realistic and Custom** separately describe the
 handling starting values. A player can mix those values with individual overrides,
 component switches, overall strength and measured light/medium/heavy mass-band
-scaling. The native plugin captures the car's current values and uses that first
+scaling. The guarded implementation captures the car's current values and uses that first
 baseline for updates, so applying an adjustment again does not stack multipliers.
 
 ## What each module is meant to offer
 
 | Module | Player benefit | Status today |
 | --- | --- | --- |
-| Per-car handling | Tune mass, steering lock, brake/handbrake force, traction/brake split, low-speed traction loss, upshifts, speed/turn caps and forward gear ratios. Restore owned changes without replacing a whole model's settings. | **SDK adapter implemented.** Eleven independent components, editable profiles, preview/apply, readback/ownership checks and conditional restoration. |
+| Per-car handling | Tune mass, steering lock, brake/handbrake force, traction/brake split, low-speed traction loss, upshifts, speed/turn caps and forward gear ratios. Restore owned changes without replacing a whole model's settings. | **Adapter implemented; gameplay gated by missing offline authority.** Eleven components, profiles, preview/apply and owned restoration remain fixture-tested; settings stay available. |
 | Broader handling physics | Extend the same freedom to grip, suspension/damping, body roll and speed-sensitive response. | **Portable profile composition exists; native bindings are absent.** Complete wheel baselines and verified physical fields are still needed. |
 | Exact ATM transactions | Enter the precise amount wanted, review it, confirm once or cancel, and retain game funds/fees/limits. | **Portable behavior implemented; awaiting binding.** Exact amounts, account checks and recorded pending operations exist; an uncertain outcome blocks automatic retry. No in-game bank transfer is exposed. |
 | Parked rest | Choose a rest duration in a safely parked vehicle instead of following a forced timer. | **Portable behavior implemented; awaiting binding.** Plans, confirm/cancel, stationary/context checks, bounds and natural-time cooldowns exist. No native time jump is enabled. |
